@@ -7,7 +7,7 @@
   <project name="gonicdroid/android_vendor_samsung_universal7870-common" path="vendor/samsung/universal7870-common" remote="github" revision="lineage-17.1" />
   <project name="gonicdroid/android_vendor_samsung_j7xelte" path="vendor/samsung/j7xelte" remote="github" revision="lineage-17.1" />
   <project name="gonicdroid/android_vendor_samsung_j7velte" path="vendor/samsung/j7velte" remote="github" revision="lineage-17.1" />
-  <project name="gonicdroid/android_kernel_samsung_exynos7870" path="kernel/samsung/exynos7870" remote="github" revision="main" />
+  <project name="gonicdroid/android_kernel_samsung_exynos7870" path="kernel/samsung/exynos7870" remote="github" revision="q" />
   <project name="sexynos7870/android_hardware_samsung_slsi-linaro_interfaces" path="hardware/samsung_slsi-linaro/interfaces" remote="github" revision="lineage-20" />
   <project name="gonicdroid/android_hardware_samsung_slsi-linaro_graphics" path="hardware/samsung_slsi-linaro/graphics" remote="github" revision="lineage-17.1" />
   <project name="gonicdroid/android_hardware_samsung_slsi-linaro_exynos" path="hardware/samsung_slsi-linaro/exynos" remote="github" revision="lineage-17.1" />
