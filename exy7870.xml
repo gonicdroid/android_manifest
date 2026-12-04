@@ -4,7 +4,7 @@
   <project name="gonicdroid/android_device_samsung_universal7870-common" path="device/samsung/universal7870-common" remote="github" revision="lineage-19.1" />
   <project name="gonicdroid/android_device_samsung_j7xelte" path="device/samsung/j7xelte" remote="github" revision="lineage-17.1" />
   <project name="gonicdroid/android_device_samsung_j7velte" path="device/samsung/j7velte" remote="github" revision="lineage-17.1" />
-  <project name="gonicdroid/android_device_samsung_on7xelte" path="device/samsung/on7xelte" remote="github" revision="lineage-17.1" />
+  <project name="gonicdroid/android_device_samsung_on7xelte" path="device/samsung/on7xelte" remote="github" revision="lineage-19.1" />
   <project name="gonicdroid/android_vendor_samsung_universal7870-common" path="vendor/samsung/universal7870-common" remote="github" revision="lineage-17.1" />
   <project name="gonicdroid/android_vendor_samsung_j7xelte" path="vendor/samsung/j7xelte" remote="github" revision="lineage-17.1" />
   <project name="gonicdroid/android_vendor_samsung_j7velte" path="vendor/samsung/j7velte" remote="github" revision="lineage-17.1" />
