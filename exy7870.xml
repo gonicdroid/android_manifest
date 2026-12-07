@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- Kernel -->
+  <project name="Exynos7870-Revived-Beta/android_kernel_samsung_exynos7870" path="kernel/samsung/exynos7870" remote="github" revision="twrp-12.1" />
+
+  <!-- Devices -->
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_a3y17lte" path="device/samsung/a3y17lte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_a6lte" path="device/samsung/a6lte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_j5y17lte" path="device/samsung/j5y17lte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_j6lte" path="device/samsung/j6lte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_j7velte" path="device/samsung/j7velte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_j7xelte" path="device/samsung/j7xelte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_j7y17lte" path="device/samsung/j7y17lte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_on7xelte" path="device/samsung/on7xelte" remote="github" revision="twrp-12.1" />
+  <project name="Exynos7870-Revived-Beta/android_device_samsung_on7xreflte" path="device/samsung/on7xreflte" remote="github" revision="twrp-12.1" />
+</manifest>
