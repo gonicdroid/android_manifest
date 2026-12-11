@@ -7,10 +7,18 @@ LOCATION="northcentralus"
 VM_SIZE="Standard_E4as_v4"
 DOCKER_IMAGE="ghcr.io/gonicdroid/android-builder:latest"
 TOOLS_REPO="https://github.com/gonicdroid/android-tools.git"
-LOCAL_KEYS_DIR="$HOME/.android_Certs"
+LOCAL_KEYS_DIR="$HOME/.android-certs"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${SCRIPT_DIR}/../.env"
+
+if [ -f "$ENV_FILE" ]; then
+  set -a
+  source "$ENV_FILE"
+  set +a
+fi
 
 GH_TOKEN_VALUE="${GH_TOKEN:?Exportá GH_TOKEN antes de correr: export GH_TOKEN=\"github_pat_...\"}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ ! -d "$LOCAL_KEYS_DIR" ]; then
   echo "Error: No existe $LOCAL_KEYS_DIR" >&2
