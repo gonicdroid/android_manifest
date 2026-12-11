@@ -3,10 +3,10 @@ set -euo pipefail
 
 BRANCH="${1:?Uso: $0 <rama> (ej: lineage-19.1)}"
 
-LOCATION="northcentralus"
-VM_SIZE="Standard_E4as_v4"
+LOCATION="${LOCATION:-newzealandnorth}"
+VM_SIZE="${VM_SIZE:-Standard_E4as_v4}"
 DOCKER_IMAGE="ghcr.io/gonicdroid/android-builder:latest"
-TOOLS_REPO="https://github.com/gonicdroid/android-tools.git"
+TOOLS_REPO="https://github.com/gonicdroid/android_manifest.git"
 LOCAL_KEYS_DIR="$HOME/.android-certs"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,7 +18,7 @@ if [ -f "$ENV_FILE" ]; then
   set +a
 fi
 
-GH_TOKEN_VALUE="${GH_TOKEN:?Exportá GH_TOKEN antes de correr: export GH_TOKEN=\"github_pat_...\"}"
+GH_TOKEN_VALUE="${GH_TOKEN:?Exportá GH_TOKEN antes de correr o definilo en .env}"
 
 if [ ! -d "$LOCAL_KEYS_DIR" ]; then
   echo "Error: No existe $LOCAL_KEYS_DIR" >&2
@@ -29,9 +29,20 @@ TS=$(date +%Y%m%d-%H%M)
 RG_NAME="rg-build-${BRANCH//./-}-${TS}"
 VM_NAME="vm-aosp-${TS}"
 ADMIN_USER="builder"
+BUILD_LAUNCHED=0
+
+cleanup_on_failure() {
+  local exit_code=$?
+  if [ "$BUILD_LAUNCHED" -eq 0 ] && [ -n "${RG_NAME:-}" ]; then
+    echo ""
+    echo "==> [TRAP] Fallo detectado (código $exit_code) antes de lanzar el build. Eliminando RG: $RG_NAME..." >&2
+    az group delete --name "$RG_NAME" --yes --no-wait 2>/dev/null || true
+  fi
+}
 
 echo "==> Creando Resource Group: $RG_NAME en $LOCATION"
 az group create --name "$RG_NAME" --location "$LOCATION" --output none
+trap cleanup_on_failure EXIT
 
 echo "==> Creando VM $VM_SIZE + Disco OS 64GB (P6 gratis) + Disco Datos 512GB (P20)..."
 VM_IP=$(az vm create \
@@ -66,6 +77,9 @@ ssh -o StrictHostKeyChecking=no "$ADMIN_USER@$VM_IP" \
 echo "==> Lanzando compilación en sesión tmux desatendida..."
 ssh -o StrictHostKeyChecking=no "$ADMIN_USER@$VM_IP" \
   "tmux new-session -d -s build \"~/remote_runner.sh '$RG_NAME' '$BRANCH' '$DOCKER_IMAGE' '$TOOLS_REPO' 2>&1 | tee ~/build.log\""
+
+BUILD_LAUNCHED=1
+trap - EXIT
 
 echo ""
 echo "========================================================"
