@@ -1,0 +1,4 @@
+*.log
+.env
+.android_certs/
+output/

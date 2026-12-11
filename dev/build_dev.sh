@@ -1,0 +1,144 @@
+#!/bin/bash
+# Dev build launcher for j7xelte (userdebug + insecure ADB)
+set -e
+
+DEV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLS_ROOT="$(cd "${DEV_DIR}/.." && pwd)"
+
+# shellcheck source=../config.sh
+source "${TOOLS_ROOT}/config.sh"
+# shellcheck source=../lib/kconfig.sh
+source "${TOOLS_ROOT}/lib/kconfig.sh"
+
+DATE_STR=$(date +%Y%m%d)
+DEV_STEPS_SCRIPT="${DEV_DIR}/dev_build_steps.sh"
+
+echo -e "${CYAN}====================================================${NC}"
+echo -e "${CYAN}   DEV BUILD: j7xelte (userdebug + ADB inseguro)    ${NC}"
+echo -e "${CYAN}====================================================${NC}"
+echo "1) LineageOS 20.0 (Android 13)"
+echo "2) LineageOS 19.1 (Android 12)"
+echo "3) LineageOS 18.1 (Android 11)"
+echo "4) LineageOS 17.1 (Android 10)"
+echo "5) Qassa (Android 10)"
+echo "6) Salir"
+echo ""
+read -p "Selecciona la base [1-6]: " rom_opc
+
+case $rom_opc in
+    1)
+        REPO_DIR="/home/gonic/lineage_20"
+        ROM_PREFIX="lineage"
+        ROM_TAG="LOS20.0"
+        ZIP_PREFIX="lineage-20.0"
+        ANDROID_VER="A13"
+        ;;
+    2)
+        REPO_DIR="/home/gonic/lineage_19"
+        ROM_PREFIX="lineage"
+        ROM_TAG="LOS19.1"
+        ZIP_PREFIX="lineage-19.1"
+        ANDROID_VER="A12"
+        ;;
+    3)
+        REPO_DIR="/home/gonic/lineage_18"
+        ROM_PREFIX="lineage"
+        ROM_TAG="LOS18.1"
+        ZIP_PREFIX="lineage-18.1"
+        ANDROID_VER="A11"
+        ;;
+    4)
+        REPO_DIR="/home/gonic/lineage_17"
+        ROM_PREFIX="lineage"
+        ROM_TAG="LOS17.1"
+        ZIP_PREFIX="lineage-17.1"
+        ANDROID_VER="A10"
+        ;;
+    5)
+        REPO_DIR="/home/gonic/qassa"
+        ROM_PREFIX="qassa"
+        ROM_TAG="Qassa"
+        ZIP_PREFIX="qassa"
+        ANDROID_VER="A10"
+        ;;
+    6)
+        echo "Operación cancelada."
+        exit 0
+        ;;
+    *)
+        echo -e "${RED}Opción inválida.${NC}"
+        exit 1
+        ;;
+esac
+
+if [ ! -d "$REPO_DIR" ]; then
+    echo -e "${RED}Error: El directorio $REPO_DIR no existe.${NC}"
+    exit 1
+fi
+
+echo ""
+echo "1) Compilar ROM completa (mka bacon)"
+echo "2) Abrir shell interactivo en Docker con entorno cargado"
+read -p "Selecciona modo [1-2]: " mode_opc
+case $mode_opc in
+    2) DEV_ACTION="shell" ;;
+    *) DEV_ACTION="bacon" ;;
+esac
+
+CLEAN_MODE="none"
+if [ "$DEV_ACTION" == "bacon" ]; then
+    echo ""
+    echo "1) No limpiar (Incremental rápido)"
+    echo "2) mka installclean"
+    echo "3) mka clean"
+    read -p "Limpieza previa [1-3]: " clean_opc
+    case $clean_opc in
+        2) CLEAN_MODE="installclean" ;;
+        3) CLEAN_MODE="clean" ;;
+        *) CLEAN_MODE="none" ;;
+    esac
+fi
+
+echo ""
+echo "1) Enforcing"
+echo "2) Permissive (Debug)"
+echo "3) Mantener configuración actual"
+read -p "Estado de SELinux [1-3]: " selinux_opc
+case $selinux_opc in
+    1|2|3) ;;
+    *) selinux_opc="3" ;;
+esac
+
+CONFIGS_DIR="${REPO_DIR}/${KERNEL_REL_DIR}/arch/arm64/configs"
+set_ksu_defconfigs "off" "$CONFIGS_DIR" "exynos7870-j7xelte_defconfig"
+set_selinux_defconfigs "$selinux_opc" "$ANDROID_VER" "$CONFIGS_DIR" "exynos7870-j7xelte_defconfig"
+
+JOB_OUT_DIR="${OUTPUT_DIR}/dev-${ROM_TAG}-${DATE_STR}"
+mkdir -p "$JOB_OUT_DIR"
+
+echo ""
+echo -e "${GREEN}>> Iniciando entorno DEV para ${ROM_TAG} (j7xelte-userdebug, WITH_ADB_INSECURE=true)...${NC}"
+DOCKER_ARGS=(
+    sudo docker run -it --rm \
+    --name "dev_builder_${ROM_TAG}" \
+    --hostname "$DOCKER_HOSTNAME" \
+    --shm-size="$DOCKER_SHM_SIZE" \
+    -e "USE_CCACHE=$USE_CCACHE" \
+    -e BUILD_HOSTNAME="$BUILD_HOSTNAME" \
+    -e KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST" \
+    -e KBUILD_BUILD_USER="$KBUILD_BUILD_USER" \
+    -v "${REPO_DIR}:/home/builder/android" \
+    -v "${JOB_OUT_DIR}:/home/builder/output" \
+    -v "${DEV_STEPS_SCRIPT}:/tmp/dev_build_steps.sh:ro" \
+    -v /etc/localtime:/etc/localtime:ro \
+)
+if [ "$USE_CCACHE" = "1" ]; then
+    DOCKER_ARGS+=(-v "${CCACHE_HOST_DIR}:/home/builder/.ccache")
+fi
+DOCKER_ARGS+=(
+    "$DOCKER_IMAGE_DEFAULT" \
+    /bin/bash -c "/tmp/dev_build_steps.sh '$ROM_PREFIX' '$ZIP_PREFIX' '$CLEAN_MODE' '$DEV_ACTION'"
+)
+"${DOCKER_ARGS[@]}"
+
+echo -e "${GREEN}>> Finalizado. Salida (si compilaste bacon): ${JOB_OUT_DIR}${NC}"
