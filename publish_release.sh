@@ -151,6 +151,10 @@ fi
 RELEASE_TAG="${RELEASE_TAG:-${ROM_TAG}-${DATE_STR}}"
 RELEASE_TITLE="${RELEASE_TITLE:-${ROM_TAG} (${ANDROID_VER}) - ${DATE_STR}}"
 DEVICES_STR=$(IFS=', '; echo "${DEVICES[*]}")
+VOLTE_WIP=""
+case "$ANDROID_VER" in
+    A10|A11) VOLTE_WIP=" - VoLTE (WIP)" ;;
+esac
 
 # Build Markdown table and SHA-256 checksums
 ARTIFACTS_TABLE="| File | Type | Size |"$'\n'"| :--- | :--- | :--- |"
@@ -184,7 +188,7 @@ trap 'rm -f "$NOTES_FILE"' EXIT
 # Render template safely using Python to avoid sed delimiter/newline issues
 python3 - "$TEMPLATE_FILE" "$NOTES_FILE" \
     "$ROM_TAG" "$ANDROID_VER" "$DATE_STR" "$SELINUX_MODE" \
-    "$DEVICES_STR" "$ARTIFACTS_TABLE" "$SHA256_BLOCK" << 'PY_EOF'
+    "$DEVICES_STR" "$ARTIFACTS_TABLE" "$SHA256_BLOCK" "$VOLTE_WIP" << 'PY_EOF'
 import sys
 
 tpl_path, out_path = sys.argv[1], sys.argv[2]
@@ -196,6 +200,7 @@ replacements = {
     "{{DEVICES}}": sys.argv[7],
     "{{ARTIFACTS_TABLE}}": sys.argv[8],
     "{{SHA256_BLOCK}}": sys.argv[9],
+    "{{VOLTE_WIP}}": sys.argv[10],
 }
 
 with open(tpl_path, "r", encoding="utf-8") as f:

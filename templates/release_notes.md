@@ -1,4 +1,4 @@
-# {{ROM_TAG}} ({{ANDROID_VER}}) — Exynos 7870 (`{{DATE_STR}}`) - VoLTE (WIP)
+# {{ROM_TAG}} ({{ANDROID_VER}}) — Exynos 7870 (`{{DATE_STR}}`){{VOLTE_WIP}}
 
 Builds for Samsung Galaxy Exynos 7870 (`{{DEVICES}}`).
 
