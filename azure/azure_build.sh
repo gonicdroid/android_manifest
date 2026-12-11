@@ -67,8 +67,7 @@ until ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 "$ADMIN_USER@$VM_IP" "
 done
 
 echo "==> Subiendo claves privadas a RAM (/dev/shm/keys) y runner..."
-ssh -o StrictHostKeyChecking=no "$ADMIN_USER@$VM_IP" "mkdir -p /dev/shm/keys"
-scp -o StrictHostKeyChecking=no -r "$LOCAL_KEYS_DIR/"* "$ADMIN_USER@$VM_IP:/dev/shm/keys/"
+tar -C "$LOCAL_KEYS_DIR" -czf - . | ssh -o StrictHostKeyChecking=no "$ADMIN_USER@$VM_IP" "mkdir -p /dev/shm/keys && tar -xzf - -C /dev/shm/keys"
 scp -o StrictHostKeyChecking=no "${SCRIPT_DIR}/remote_runner.sh" "$ADMIN_USER@$VM_IP:~/remote_runner.sh"
 
 ssh -o StrictHostKeyChecking=no "$ADMIN_USER@$VM_IP" \

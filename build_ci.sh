@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Load shared configuration and kernel config helpers
 # shellcheck source=config.sh
+CI_USE_CCACHE="${USE_CCACHE:-0}"
 source "${SCRIPT_DIR}/config.sh"
 # shellcheck source=lib/kconfig.sh
 source "${SCRIPT_DIR}/lib/kconfig.sh"
@@ -21,7 +22,7 @@ REPO_DIR=""
 DOCKER_IMAGE="${DOCKER_IMAGE:-$DOCKER_IMAGE_DEFAULT}"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
 CERTS_HOST_DIR="${CERTS_HOST_DIR:-}"
-USE_CCACHE="${USE_CCACHE:-0}"
+USE_CCACHE="$CI_USE_CCACHE"
 BUILD_TARGET="rom_signed"
 BUILD_BAKASU="yes"
 REPO_SYNC="no"

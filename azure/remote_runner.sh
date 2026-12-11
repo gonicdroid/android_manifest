@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
 RG_NAME="$1"
 BRANCH="$2"
 DOCKER_IMAGE="$3"
@@ -12,6 +12,10 @@ cleanup_and_destroy() {
   echo "[KILL-SWITCH] Finalizando con código $exit_code. Eliminando Resource Group: $RG_NAME"
   rm -rf /dev/shm/keys /dev/shm/env.list
   az login --identity --output none || true
+  if [ "$exit_code" -ne 0 ]; then
+    echo "[KILL-SWITCH] Fallo detectado. Esperando 180s para inspección de ~/build.log antes de destruir..."
+    sleep 120
+  fi
   az group delete --name "$RG_NAME" --yes --no-wait || true
 }
 trap cleanup_and_destroy EXIT
@@ -24,7 +28,7 @@ set +a
 echo "[1/6] Instalando Docker, zip, gh CLI y Azure CLI..."
 export DEBIAN_FRONTEND=noninteractive
 sudo apt-get update -qq
-sudo apt-get install -y -qq docker.io curl git ca-certificates zip python3 tmux
+sudo apt-get install -y -qq docker.io curl git git-lfs ca-certificates zip python3 tmux
 
 # Permitir usar docker sin sudo en esta VM efímera
 sudo chmod 666 /var/run/docker.sock
@@ -44,14 +48,17 @@ sudo mkdir -p /workspace
 sudo mount -o noatime,nodiratime,discard "$DATA_DISK" /workspace
 sudo chown -R "$USER:$USER" /workspace
 
-echo "[3/6] Clonando android-tools desde $TOOLS_REPO..."
-git clone --depth=1 "$TOOLS_REPO" /workspace/tools
+echo "[3/6] Clonando android-tools (rama build-tools) desde $TOOLS_REPO..."
+git clone --depth=1 -b build-tools "$TOOLS_REPO" /workspace/tools
 chmod +x /workspace/tools/*.sh /workspace/tools/docker/*.sh
 
 echo "[4/6] Bajando imagen Docker: $DOCKER_IMAGE..."
 docker pull "$DOCKER_IMAGE"
 
 echo "[5/6] Sincronizando árbol ($BRANCH) con depth=1..."
+git config --global user.name "gonicdroid"
+git config --global user.email "gonicdroid@users.noreply.github.com"
+git config --global color.ui false
 mkdir -p /workspace/src/.repo/local_manifests
 cd /workspace/src
 
