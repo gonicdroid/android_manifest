@@ -151,10 +151,7 @@ fi
 RELEASE_TAG="${RELEASE_TAG:-${ROM_TAG}-${DATE_STR}}"
 RELEASE_TITLE="${RELEASE_TITLE:-${ROM_TAG} (${ANDROID_VER}) - ${DATE_STR}}"
 DEVICES_STR=$(IFS=', '; echo "${DEVICES[*]}")
-VOLTE_WIP=""
-case "$ANDROID_VER" in
-    A10|A11) VOLTE_WIP=" - VoLTE (WIP)" ;;
-esac
+VOLTE_WIP=" - VoLTE (WIP)"
 
 # Build Markdown table and SHA-256 checksums
 ARTIFACTS_TABLE="| File | Type | Size |"$'\n'"| :--- | :--- | :--- |"
