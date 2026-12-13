@@ -12,10 +12,15 @@ cleanup_and_destroy() {
   echo "[KILL-SWITCH] Finalizando con código $exit_code. Eliminando Resource Group: $RG_NAME"
   rm -rf /dev/shm/keys /dev/shm/env.list
   az login --identity --output none || true
-  if [ "$exit_code" -ne 0 ]; then
-    echo "[KILL-SWITCH] Fallo detectado. Esperando 180s para inspección de ~/build.log antes de destruir..."
-    sleep 120
-  fi
+  if [ "$exit_code" -ne 0 ] && [ -f "$HOME/build.log" ]; then
+  tail -n 2500 "$HOME/build.log" > /tmp/build-error.log
+  GH_TOKEN=$(cut -d= -f2- /dev/shm/env.list) gh release create "failed-${BRANCH}-$(date +%Y%m%d-%H%M)" \
+    /tmp/build-error.log \
+    --repo gonicdroid/android_manifest \
+    --draft \
+    --title "Build Failed: ${BRANCH} (exit ${exit_code})" \
+    --notes "Fallo automático (código ${exit_code}). Últimas 2500 líneas adjuntas." || true
+fi
   az group delete --name "$RG_NAME" --yes --no-wait || true
 }
 trap cleanup_and_destroy EXIT
@@ -72,8 +77,8 @@ rm -rf /workspace/manifest_tmp
 
 /workspace/repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
 
-echo "[6/6] Ejecutando build_ci.sh (timeout 8h)..."
-timeout 8h env OUTPUT_DIR=/workspace/output \
+echo "[6/6] Ejecutando build_ci.sh (timeout 18h)..."
+timeout 18h env OUTPUT_DIR=/workspace/output \
   /workspace/tools/build_ci.sh \
     --branch "$BRANCH" \
     --repo-dir /workspace/src \
