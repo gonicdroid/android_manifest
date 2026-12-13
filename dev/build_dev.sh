@@ -127,6 +127,7 @@ DOCKER_ARGS=(
     -e BUILD_HOSTNAME="$BUILD_HOSTNAME" \
     -e KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST" \
     -e KBUILD_BUILD_USER="$KBUILD_BUILD_USER" \
+    -e KBUILD_BUILD_VERSION="$KBUILD_BUILD_VERSION" \
     -v "${REPO_DIR}:/home/builder/android" \
     -v "${JOB_OUT_DIR}:/home/builder/output" \
     -v "${DEV_STEPS_SCRIPT}:/tmp/dev_build_steps.sh:ro" \

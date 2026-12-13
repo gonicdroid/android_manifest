@@ -20,6 +20,7 @@ fi
 export BUILD_HOSTNAME="${BUILD_HOSTNAME:-gonicrzn}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-gonicrzn}"
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-gonic}"
+export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 
 # Disable ADB RSA authentication on userdebug builds
 export WITH_ADB_INSECURE=true
@@ -58,6 +59,7 @@ fi
 export BUILD_HOSTNAME="${BUILD_HOSTNAME}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST}"
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER}"
+export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION}"
 export WITH_ADB_INSECURE=true
 cd /home/builder/android
 source build/envsetup.sh >/dev/null

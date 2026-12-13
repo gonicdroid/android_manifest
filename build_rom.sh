@@ -57,6 +57,7 @@ run_docker_build() {
         -e BUILD_HOSTNAME="$BUILD_HOSTNAME" \
         -e KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST" \
         -e KBUILD_BUILD_USER="$KBUILD_BUILD_USER" \
+        -e KBUILD_BUILD_VERSION="$KBUILD_BUILD_VERSION" \
         -v "${repo_dir}:/home/builder/android" \
         -v "${job_out_dir}:/home/builder/output" \
         -v "${DOCKER_STEPS_SCRIPT}:/tmp/docker_build_steps.sh:ro" \

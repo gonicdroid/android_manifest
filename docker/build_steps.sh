@@ -28,6 +28,7 @@ fi
 export BUILD_HOSTNAME="${BUILD_HOSTNAME:-gonicrzn}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-gonicrzn}"
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-gonic}"
+export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 
 mkdir -p "$CONTAINER_OUT_DIR"
 cd /home/builder/android
