@@ -300,6 +300,14 @@ for job in "${QUEUE[@]}"; do
             rm -rf "${REPO_DIR:?}/${rel_dir}"
         done
 
+        for device in "${DEVICES[@]}"; do
+            kernel_obj_dir="${REPO_DIR}/out/target/product/${device}/obj/KERNEL_OBJ"
+            if [ -d "$kernel_obj_dir" ]; then
+                echo -e "${CYAN}>> Eliminando KERNEL_OBJ: $kernel_obj_dir${NC}"
+                rm -rf "$kernel_obj_dir"
+            fi
+        done
+
         echo -e "${CYAN}>> Ejecutando repo sync en $REPO_DIR...${NC}"
         (cd "$REPO_DIR" && repo sync -c --no-clone-bundle --force-sync --no-tags -j"$(nproc)")
     fi
