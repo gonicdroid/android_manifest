@@ -83,17 +83,27 @@ while true; do
     echo -e "${CYAN}====================================================${NC}"
     echo -e "${CYAN}   Configuración de Trabajo #$((${#QUEUE[@]} + 1))                     ${NC}"
     echo -e "${CYAN}====================================================${NC}"
-    echo "1) LineageOS 20.0 (Android 13)"
-    echo "2) LineageOS 19.1 (Android 12)"
-    echo "3) LineageOS 18.1 (Android 11)"
-    echo "4) LineageOS 17.1 (Android 10)"
-    echo "5) Qassa (Android 10)"
-    echo "6) Cancelar y Salir"
+    echo "1) LineageOS 21.0 (Android 14)"
+    echo "2) LineageOS 20.0 (Android 13)"
+    echo "3) LineageOS 19.1 (Android 12)"
+    echo "4) LineageOS 18.1 (Android 11)"
+    echo "5) LineageOS 17.1 (Android 10)"
+    echo "6) Qassa (Android 10)"
+    echo "7) Cancelar y Salir"
     echo ""
-    read -p "Selecciona la base [1-6]: " rom_opc
+    read -p "Selecciona la base [1-7]: " rom_opc
 
     case $rom_opc in
         1)
+            REPO_DIR="/home/gonic/lineage_21"
+            DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
+            ROM_PREFIX="lineage"
+            ROM_TAG="LOS21.0"
+            ZIP_PREFIX="lineage-21.0"
+            SIGN_MODE="a12"
+            ANDROID_VER="A14"
+            ;;
+        2)
             REPO_DIR="/home/gonic/lineage_20"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -102,7 +112,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A13"
             ;;
-        2)
+        3)
             REPO_DIR="/home/gonic/lineage_19"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -111,7 +121,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A12"
             ;;
-        3)
+        4)
             REPO_DIR="/home/gonic/lineage_18"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -120,7 +130,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A11"
             ;;
-        4)
+        5)
             REPO_DIR="/home/gonic/lineage_17"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -129,7 +139,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A10"
             ;;
-        5)
+        6)
             REPO_DIR="/home/gonic/qassa"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="qassa"
@@ -138,7 +148,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A10"
             ;;
-        6)
+        7)
             echo "Operación cancelada."
             exit 0
             ;;

@@ -29,6 +29,9 @@ export BUILD_HOSTNAME="${BUILD_HOSTNAME:-gonicrzn}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-gonicrzn}"
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-gonic}"
 export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
+export WITH_TIDY=false
+export ALLOW_LOCAL_TIDY_TRUE=false
+NINJA_JOBS=$(nproc)
 
 mkdir -p "$CONTAINER_OUT_DIR"
 cd /home/builder/android
@@ -53,7 +56,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         rm -rf "$OUT/obj/KERNEL_OBJ"
 
         echo ">> Building bootimage (Image + dt.img)..."
-        mka bootimage
+        mka -j"${NINJA_JOBS}" bootimage
 
     elif [ "$BUILD_TARGET" == "rom_bacon" ]; then
         if [ "$CLEAN_DONE" -eq 0 ]; then
@@ -66,7 +69,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
             fi
             CLEAN_DONE=1
         fi
-        mka bacon
+        mka -j"${NINJA_JOBS}" bacon
 
         # Copy final bacon zip into shared output directory
         BACON_ZIP=$(ls -t "$OUT"/${ZIP_PREFIX}-*-"${DEVICE}".zip 2>/dev/null | head -n 1 || true)
@@ -86,7 +89,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
             fi
             CLEAN_DONE=1
         fi
-        mka target-files-package otatools
+        mka -j"${NINJA_JOBS}" target-files-package otatools
 
         TARGET_FILES_ZIP=$(ls "$OUT"/obj/PACKAGING/target_files_intermediates/*-target_files-*.zip 2>/dev/null | head -n 1)
         SIGNED_TARGET_ZIP="$OUT/signed-target_files-${DEVICE}.zip"

@@ -21,6 +21,9 @@ export BUILD_HOSTNAME="${BUILD_HOSTNAME:-gonicrzn}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-gonicrzn}"
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-gonic}"
 export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
+export WITH_TIDY=false
+export ALLOW_LOCAL_TIDY_TRUE=false
+NINJA_JOBS=$(nproc)
 
 # Disable ADB RSA authentication on userdebug builds
 export WITH_ADB_INSECURE=true
@@ -60,17 +63,19 @@ export BUILD_HOSTNAME="${BUILD_HOSTNAME}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST}"
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER}"
 export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION}"
+export WITH_TIDY=false
+export ALLOW_LOCAL_TIDY_TRUE=false
 export WITH_ADB_INSECURE=true
 cd /home/builder/android
 source build/envsetup.sh >/dev/null
 breakfast "${ROM_PREFIX}_j7xelte-userdebug" >/dev/null
 echo ">> Entorno DEV listo: ${ROM_PREFIX}_j7xelte-userdebug (WITH_ADB_INSECURE=true)"
-echo ">> Ejemplos: mka bacon | mka bootimage | mka SystemUI | exit"
+echo ">> Ejemplos: mka -j"${NINJA_JOBS}" bacon | mka bootimage | mka SystemUI | exit"
 RC_EOF
     exec /bin/bash --rcfile "$RC_FILE"
 fi
 
-mka bacon
+mka -j"${NINJA_JOBS}" bacon
 
 BACON_ZIP=$(ls -t "$OUT"/${ZIP_PREFIX}-*-j7xelte*.zip 2>/dev/null | head -n 1 || true)
 if [ -n "$BACON_ZIP" ] && [ -f "$BACON_ZIP" ]; then
