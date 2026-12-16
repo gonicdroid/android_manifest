@@ -29,13 +29,14 @@ export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 DOCKER_SHM_SIZE="4g"
 
 # Target devices & kernel defconfigs
-DEVICES=("j7xelte" "j7velte" "on7xelte")
+DEVICES=("j7xelte" "j7velte" "on7xelte" "on7xreflte")
 #DEVICES=("j7xelte")
 KERNEL_REL_DIR="kernel/samsung/exynos7870"
 TARGET_DEFCONFIGS=(
     "exynos7870-j7xelte_defconfig"
     "exynos7870-j7velte_defconfig"
     "exynos7870-on7xelte_defconfig"
+    "exynos7870-on7xreflte_defconfig"
 )
 
 # Directories wiped before repo sync to prevent rebase conflicts

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Dev build launcher for j7xelte (userdebug + insecure ADB)
+# Dev build launcher (userdebug + insecure ADB)
 set -e
 
 DEV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,11 +10,50 @@ source "${TOOLS_ROOT}/config.sh"
 # shellcheck source=../lib/kconfig.sh
 source "${TOOLS_ROOT}/lib/kconfig.sh"
 
+DEVICE="j7xelte"
+
+usage() {
+    cat << EOF
+Usage: $(basename "$0") [--device <codename> | <codename>]
+
+Options:
+  --device <codename>   Target device codename (default: j7xelte)
+  -h, --help            Show this help message and exit
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --device)
+            if [ -z "${2:-}" ]; then
+                echo -e "${RED}Error: --device requiere un codename.${NC}" >&2
+                usage >&2
+                exit 1
+            fi
+            DEVICE="$2"
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -*)
+            echo -e "${RED}Error: Argumento desconocido '$1'.${NC}" >&2
+            usage >&2
+            exit 1
+            ;;
+        *)
+            DEVICE="$1"
+            shift
+            ;;
+    esac
+done
+
 DATE_STR=$(date +%Y%m%d)
 DEV_STEPS_SCRIPT="${DEV_DIR}/dev_build_steps.sh"
 
 echo -e "${CYAN}====================================================${NC}"
-echo -e "${CYAN}   DEV BUILD: j7xelte (userdebug + ADB inseguro)    ${NC}"
+echo -e "${CYAN}   DEV BUILD: ${DEVICE} (userdebug + ADB inseguro)    ${NC}"
 echo -e "${CYAN}====================================================${NC}"
 echo "1) LineageOS 21.0 (Android 14)"
 echo "2) LineageOS 20.0 (Android 13)"
@@ -118,14 +157,14 @@ case $selinux_opc in
 esac
 
 CONFIGS_DIR="${REPO_DIR}/${KERNEL_REL_DIR}/arch/arm64/configs"
-set_ksu_defconfigs "off" "$CONFIGS_DIR" "exynos7870-j7xelte_defconfig"
-set_selinux_defconfigs "$selinux_opc" "$ANDROID_VER" "$CONFIGS_DIR" "exynos7870-j7xelte_defconfig"
+set_ksu_defconfigs "off" "$CONFIGS_DIR" "exynos7870-${DEVICE}_defconfig"
+set_selinux_defconfigs "$selinux_opc" "$ANDROID_VER" "$CONFIGS_DIR" "exynos7870-${DEVICE}_defconfig"
 
 JOB_OUT_DIR="${OUTPUT_DIR}/dev-${ROM_TAG}-${DATE_STR}"
 mkdir -p "$JOB_OUT_DIR"
 
 echo ""
-echo -e "${GREEN}>> Iniciando entorno DEV para ${ROM_TAG} (j7xelte-userdebug, WITH_ADB_INSECURE=true)...${NC}"
+echo -e "${GREEN}>> Iniciando entorno DEV para ${ROM_TAG} (${DEVICE}-userdebug, WITH_ADB_INSECURE=true)...${NC}"
 DOCKER_ARGS=(
     sudo docker run -it --rm \
     --name "dev_builder_${ROM_TAG}" \
@@ -146,7 +185,7 @@ if [ "$USE_CCACHE" = "1" ]; then
 fi
 DOCKER_ARGS+=(
     "$DOCKER_IMAGE_DEFAULT" \
-    /bin/bash -c "/tmp/dev_build_steps.sh '$ROM_PREFIX' '$ZIP_PREFIX' '$CLEAN_MODE' '$DEV_ACTION'"
+    /bin/bash -c "/tmp/dev_build_steps.sh '$ROM_PREFIX' '$ZIP_PREFIX' '$CLEAN_MODE' '$DEV_ACTION' '$DEVICE'"
 )
 "${DOCKER_ARGS[@]}"
 

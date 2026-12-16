@@ -8,7 +8,7 @@ SIGN_MODE="$3"
 BUILD_TARGET="$4"
 CLEAN_MODE="$5"
 DATE_STR="${6:-$(date +%Y%m%d)}"
-DEVICES_CSV="${7:-j7xelte,j7velte,on7xelte}"
+DEVICES_CSV="${7:-j7xelte,j7velte,on7xelte,on7xreflte}"
 
 CERTS_DIR="/home/builder/android/.android-certs"
 CONTAINER_OUT_DIR="/home/builder/output"
@@ -49,7 +49,11 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
     echo " DEVICE: $DEVICE (Target: $BUILD_TARGET | Sign: $SIGN_MODE)"
     echo "================================================="
 
-    breakfast "${ROM_PREFIX}_${DEVICE}-user"
+    if [ -f "vendor/lineage/vars/aosp_target_release" ] && [ "$ROM_PREFIX" == "lineage" ]; then
+        breakfast "${DEVICE}" user
+    else
+        breakfast "${ROM_PREFIX}_${DEVICE}-user"
+    fi
 
     if [ "$BUILD_TARGET" == "ksu_anykernel" ]; then
         echo ">> Cleaning previous kernel build objects ($DEVICE)..."

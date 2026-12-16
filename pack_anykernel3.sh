@@ -21,7 +21,7 @@ usage() {
 Usage: $(basename "$0") --device <name> --android-ver <ver> --kernel <path> --dt <path> [options]
 
 Required options:
-  --device <name>         Target device codename (e.g. j7xelte, j7velte, on7xelte)
+  --device <name>         Target device codename (e.g. j7xelte, j7velte, on7xelte, on7xreflte)
   --android-ver <ver>     Android version tag (e.g. A13, A12, A11, A10)
   --kernel <path>         Path to compiled kernel binary (Image / kernel)
   --dt <path>             Path to compiled device tree image (dt.img)
@@ -107,6 +107,23 @@ cp -r "$AK3_BASE/." "$TEMP_AK3/"
 cp "$KERNEL_BIN" "$TEMP_AK3/Image"
 cp "$DT_IMG" "$TEMP_AK3/dt.img"
 
+case "$DEVICE" in
+    on7xreflte)
+        DEVICE_NAME1="on7xreflte"
+        DEVICE_NAME2="on7xrefltexx"
+        DEVICE_NAME3="on7xreflteub"
+        DEVICE_NAME4="on7xreflteins"
+        DEVICE_NAME5="on7xrefltedd"
+        ;;
+    *)
+        DEVICE_NAME1="${DEVICE}"
+        DEVICE_NAME2="${DEVICE}xx"
+        DEVICE_NAME3="${DEVICE%elte}"
+        DEVICE_NAME4=""
+        DEVICE_NAME5=""
+        ;;
+esac
+
 # Generate dynamic anykernel.sh properties
 cat << AK_EOF > "$TEMP_AK3/anykernel.sh"
 ### AnyKernel3 Ramdisk Mod Script
@@ -121,11 +138,11 @@ do.modules=0
 do.systemless=1
 do.cleanup=1
 do.cleanuponabort=0
-device.name1=${DEVICE}
-device.name2=${DEVICE}xx
-device.name3=${DEVICE%elte}
-device.name4=
-device.name5=
+device.name1=${DEVICE_NAME1}
+device.name2=${DEVICE_NAME2}
+device.name3=${DEVICE_NAME3}
+device.name4=${DEVICE_NAME4}
+device.name5=${DEVICE_NAME5}
 supported.versions=10 - 99
 supported.patchlevels=
 supported.vendorpatchlevels=
