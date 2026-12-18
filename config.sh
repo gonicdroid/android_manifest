@@ -14,6 +14,8 @@ AK3_BASE="${TOOLS_DIR}/AnyKernel3-master"
 AK3_PACKER="${TOOLS_DIR}/pack_anykernel3.sh"
 RELEASE_PUBLISHER="${TOOLS_DIR}/publish_release.sh"
 DOCKER_STEPS_SCRIPT="${TOOLS_DIR}/docker/build_steps.sh"
+DOCKER_TWRP_STEPS_SCRIPT="${TOOLS_DIR}/docker/build_twrp_steps.sh"
+TWRP_REPO_DIR="${TWRP_REPO_DIR:-/home/gonic/twrp_12.1}"
 CCACHE_HOST_DIR="${CCACHE_HOST_DIR:-$HOME/ccache_android}"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/output}"
 

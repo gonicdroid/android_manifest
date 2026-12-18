@@ -37,7 +37,7 @@ usage() {
 Usage: $(basename "$0") --branch <branch> --repo-dir <path> [options]
 
 Required:
-  --branch <name>         lineage-20.0 | lineage-19.1 | lineage-18.1 | lineage-17.1 | qassa
+  --branch <name>         lineage-21.0 | lineage-20.0 | lineage-19.1 | lineage-18.1 | lineage-17.1 | qassa
   --repo-dir <path>       Path to synced Android source tree
 
 Options:
@@ -84,6 +84,8 @@ if [ ! -d "$REPO_DIR" ]; then
 fi
 
 case "$BRANCH" in
+    lineage-21.0)
+        ROM_PREFIX="lineage"; ROM_TAG="LOS21.0"; ZIP_PREFIX="lineage-21.0"; SIGN_MODE="a12"; ANDROID_VER="A14" ;;
     lineage-20.0)
         ROM_PREFIX="lineage"; ROM_TAG="LOS20.0"; ZIP_PREFIX="lineage-20.0"; SIGN_MODE="a12"; ANDROID_VER="A13" ;;
     lineage-19.1)
