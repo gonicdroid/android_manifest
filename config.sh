@@ -30,9 +30,28 @@ KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-$DOCKER_BUILD_USER}"
 export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 DOCKER_SHM_SIZE="4g"
 
+# Ninja parallelism & load throttling (RAM-aware: protects <=16 GiB hosts during Java/metalava, keeps cloud VMs at 100%)
+HOST_CPUS="${HOST_CPUS:-$(nproc)}"
+HOST_RAM_GIB="${HOST_RAM_GIB:-$(awk '/^MemTotal:/ {print int(($2 + 1048575) / 1048576)}' /proc/meminfo 2>/dev/null || echo 0)}"
+if [ "$HOST_CPUS" -gt 4 ] && [ "$HOST_RAM_GIB" -gt 0 ] && [ "$HOST_RAM_GIB" -le 16 ]; then
+    DEFAULT_NINJA_JOBS=$(( HOST_CPUS - 2 ))
+    DEFAULT_NINJA_LOAD_LIMIT="$HOST_CPUS"
+else
+    DEFAULT_NINJA_JOBS="$HOST_CPUS"
+    DEFAULT_NINJA_LOAD_LIMIT=0
+fi
+NINJA_JOBS="${NINJA_JOBS:-$DEFAULT_NINJA_JOBS}"
+NINJA_LOAD_LIMIT="${NINJA_LOAD_LIMIT:-$DEFAULT_NINJA_LOAD_LIMIT}"
+if [ -z "${NINJA_ARGS+x}" ]; then
+    if [ "${NINJA_LOAD_LIMIT}" -gt 0 ] 2>/dev/null; then
+        NINJA_ARGS="-l${NINJA_LOAD_LIMIT}"
+    else
+        NINJA_ARGS=""
+    fi
+fi
+
 # Target devices & kernel defconfigs
 DEVICES=("j7xelte" "j7velte" "on7xelte" "on7xreflte")
-#DEVICES=("j7xelte")
 KERNEL_REL_DIR="kernel/samsung/exynos7870"
 TARGET_DEFCONFIGS=(
     "exynos7870-j7xelte_defconfig"

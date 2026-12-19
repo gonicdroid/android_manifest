@@ -164,13 +164,15 @@ JOB_OUT_DIR="${OUTPUT_DIR}/dev-${ROM_TAG}-${DATE_STR}"
 mkdir -p "$JOB_OUT_DIR"
 
 echo ""
-echo -e "${GREEN}>> Iniciando entorno DEV para ${ROM_TAG} (${DEVICE}-userdebug, WITH_ADB_INSECURE=true)...${NC}"
+echo -e "${GREEN}>> Iniciando entorno DEV para ${ROM_TAG} (${DEVICE}-userdebug, WITH_ADB_INSECURE=true, Ninja: -j${NINJA_JOBS}${NINJA_ARGS:+ ${NINJA_ARGS}})...${NC}"
 DOCKER_ARGS=(
     sudo docker run -it --rm \
     --name "dev_builder_${ROM_TAG}" \
     --hostname "$DOCKER_HOSTNAME" \
     --shm-size="$DOCKER_SHM_SIZE" \
     -e "USE_CCACHE=$USE_CCACHE" \
+    -e "NINJA_JOBS=$NINJA_JOBS" \
+    -e "NINJA_ARGS=$NINJA_ARGS" \
     -e BUILD_HOSTNAME="$BUILD_HOSTNAME" \
     -e KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST" \
     -e KBUILD_BUILD_USER="$KBUILD_BUILD_USER" \

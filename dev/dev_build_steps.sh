@@ -24,7 +24,12 @@ export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-gonic}"
 export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 export WITH_TIDY=false
 export ALLOW_LOCAL_TIDY_TRUE=false
-NINJA_JOBS=$(nproc)
+NINJA_JOBS="${NINJA_JOBS:-$(nproc)}"
+if [ -n "${NINJA_ARGS:-}" ]; then
+    export NINJA_ARGS
+else
+    unset NINJA_ARGS
+fi
 
 # Disable ADB RSA authentication on userdebug builds
 export WITH_ADB_INSECURE=true
@@ -71,6 +76,12 @@ export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION}"
 export WITH_TIDY=false
 export ALLOW_LOCAL_TIDY_TRUE=false
 export WITH_ADB_INSECURE=true
+export NINJA_JOBS="${NINJA_JOBS}"
+if [ -n "${NINJA_ARGS:-}" ]; then
+    export NINJA_ARGS="${NINJA_ARGS}"
+else
+    unset NINJA_ARGS
+fi
 cd /home/builder/android
 source build/envsetup.sh >/dev/null
 if [ -f "vendor/lineage/vars/aosp_target_release" ] && [ "$ROM_PREFIX" == "lineage" ]; then

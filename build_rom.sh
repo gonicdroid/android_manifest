@@ -54,6 +54,8 @@ run_docker_build() {
         --hostname "$DOCKER_HOSTNAME" \
         --shm-size="$DOCKER_SHM_SIZE" \
         -e "USE_CCACHE=$USE_CCACHE" \
+        -e "NINJA_JOBS=$NINJA_JOBS" \
+        -e "NINJA_ARGS=$NINJA_ARGS" \
         -e BUILD_HOSTNAME="$BUILD_HOSTNAME" \
         -e KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST" \
         -e KBUILD_BUILD_USER="$KBUILD_BUILD_USER" \
@@ -284,6 +286,7 @@ for desc in "${QUEUE_DESC[@]}"; do
 done
 echo ""
 echo -e "${GREEN}Dispositivos objetivo: ${DEVICES[*]}${NC}"
+echo -e "${GREEN}Ninja: -j${NINJA_JOBS}${NINJA_ARGS:+ ${NINJA_ARGS}}${NC}"
 echo -e "${GREEN}Carpeta de salida: ${OUTPUT_DIR}/<ROM_TAG>-${DATE_STR}/${NC}"
 echo -e "${GREEN}Se ejecutarán ${#QUEUE[@]} tareas en serie sin pausas.${NC}"
 read -p "Presiona ENTER para comenzar el lote nocturno (o Ctrl+C para abortar)..."
@@ -428,14 +431,15 @@ for job in "${QUEUE[@]}"; do
             *) SELINUX_LABEL="Default" ;;
         esac
 
-        echo -e "${CYAN}>> Publicando release ${ROM_TAG}-${DATE_STR} en ${GH_RELEASE_REPO}...${NC}"
+        echo -e "${CYAN}>> Publicando release ${ROM_TAG}-${DATE_STR} en ${GH_RELEASE_REPO} (draft)...${NC}"
         "$RELEASE_PUBLISHER" \
             --dir "$JOB_OUTPUT_DIR" \
             --rom-tag "$ROM_TAG" \
             --android-ver "$ANDROID_VER" \
             --date "$DATE_STR" \
             --selinux "$SELINUX_LABEL" \
-            --repo "$GH_RELEASE_REPO"
+            --repo "$GH_RELEASE_REPO" \
+            --draft
     fi
 
     echo -e "${GREEN}>> Tarea #$job_num completada. Artefactos en: $JOB_OUTPUT_DIR${NC}"

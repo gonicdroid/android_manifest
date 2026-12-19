@@ -145,6 +145,8 @@ run_docker_build() {
         --hostname "$DOCKER_HOSTNAME"
         --shm-size="$DOCKER_SHM_SIZE"
         -e "USE_CCACHE=$USE_CCACHE"
+        -e "NINJA_JOBS=$NINJA_JOBS"
+        -e "NINJA_ARGS=$NINJA_ARGS"
         -e "BUILD_HOSTNAME=$BUILD_HOSTNAME"
         -e "KBUILD_BUILD_HOST=$KBUILD_BUILD_HOST"
         -e "KBUILD_BUILD_USER=$KBUILD_BUILD_USER"
@@ -178,7 +180,7 @@ CONFIGS_DIR="${KERNEL_DIR}/arch/arm64/configs"
 echo -e "${CYAN}====================================================${NC}"
 echo -e "${CYAN}  CI BUILD: ${ROM_TAG} (${BRANCH}) | Target: ${BUILD_TARGET}${NC}"
 echo -e "${CYAN}  BakaSU: ${BUILD_BAKASU} | SELinux: ${SELINUX_OPC} | Release: ${PUBLISH_RELEASE}${NC}"
-echo -e "${CYAN}  CCACHE: ${USE_CCACHE} | Output: ${JOB_OUTPUT_DIR}${NC}"
+echo -e "${CYAN}  CCACHE: ${USE_CCACHE} | Ninja: -j${NINJA_JOBS}${NINJA_ARGS:+ ${NINJA_ARGS}} | Output: ${JOB_OUTPUT_DIR}${NC}"
 echo -e "${CYAN}====================================================${NC}"
 
 # 1. Optional repo sync
@@ -260,14 +262,15 @@ if [ "$PUBLISH_RELEASE" == "yes" ]; then
         *) SELINUX_LABEL="Default" ;;
     esac
 
-    echo -e "${CYAN}>> Publicando release ${ROM_TAG}-${DATE_STR} en ${GH_RELEASE_REPO}...${NC}"
+    echo -e "${CYAN}>> Publicando release ${ROM_TAG}-${DATE_STR} en ${GH_RELEASE_REPO} (draft)...${NC}"
     "$RELEASE_PUBLISHER" \
         --dir "$JOB_OUTPUT_DIR" \
         --rom-tag "$ROM_TAG" \
         --android-ver "$ANDROID_VER" \
         --date "$DATE_STR" \
         --selinux "$SELINUX_LABEL" \
-        --repo "$GH_RELEASE_REPO"
+        --repo "$GH_RELEASE_REPO" \
+        --draft
 fi
 
 echo -e "${GREEN}>> CI Build finalizado con éxito. Artefactos en: $JOB_OUTPUT_DIR${NC}"

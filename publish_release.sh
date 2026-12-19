@@ -16,6 +16,7 @@ RELEASE_TAG=""
 RELEASE_TITLE=""
 SELINUX_MODE="Default"
 EXTRA_FLAGS=()
+IS_DRAFT="yes"
 DRY_RUN="no"
 
 usage() {
@@ -33,7 +34,8 @@ Optional flags:
   --title <title>         GitHub release title (default: <rom-tag> (<android-ver>) - <date>)
   --selinux <mode>        SELinux mode label (default: Default)
   --repo <owner/repo>     Target GitHub repository (default: ${REPO})
-  --draft                 Create release as draft
+  --draft                 Create release as draft (default)
+  --publish               Publish release immediately (disable draft mode)
   --prerelease            Mark release as prerelease
   --dry-run               Print tag, assets, and rendered notes without publishing
   -h, --help              Show this help message and exit
@@ -75,7 +77,11 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --draft)
-            EXTRA_FLAGS+=("--draft")
+            IS_DRAFT="yes"
+            shift
+            ;;
+        --publish)
+            IS_DRAFT="no"
             shift
             ;;
         --prerelease)
@@ -210,11 +216,16 @@ with open(out_path, "w", encoding="utf-8") as f:
     f.write(content)
 PY_EOF
 
+if [ "$IS_DRAFT" == "yes" ]; then
+    EXTRA_FLAGS+=("--draft")
+fi
+
 if [ "$DRY_RUN" == "yes" ]; then
     echo -e "${CYAN}=== DRY-RUN GITHUB RELEASE ===${NC}"
     echo "Repo:  $REPO"
     echo "Tag:   $RELEASE_TAG"
     echo "Title: $RELEASE_TITLE"
+    echo "Draft: $IS_DRAFT"
     echo "Files (${#UPLOAD_FILES[@]}):"
     for z in "${UPLOAD_FILES[@]}"; do
         echo "  - $z"
@@ -235,7 +246,11 @@ if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
     gh release upload "$RELEASE_TAG" "${UPLOAD_FILES[@]}" --repo "$REPO" --clobber
     gh release edit "$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TITLE" --notes-file "$NOTES_FILE"
 else
-    echo -e "${CYAN}>> Creating GitHub Release '$RELEASE_TAG' in '$REPO'...${NC}"
+    if [ "$IS_DRAFT" == "yes" ]; then
+        echo -e "${CYAN}>> Creating GitHub Release '$RELEASE_TAG' in '$REPO' (draft)...${NC}"
+    else
+        echo -e "${CYAN}>> Creating GitHub Release '$RELEASE_TAG' in '$REPO'...${NC}"
+    fi
     gh release create "$RELEASE_TAG" "${UPLOAD_FILES[@]}" \
         --repo "$REPO" \
         --title "$RELEASE_TITLE" \
@@ -243,4 +258,8 @@ else
         "${EXTRA_FLAGS[@]}"
 fi
 
-echo -e "${GREEN}>> Release published: https://github.com/${REPO}/releases/tag/${RELEASE_TAG}${NC}"
+if [ "$IS_DRAFT" == "yes" ]; then
+    echo -e "${GREEN}>> Draft release ready: https://github.com/${REPO}/releases (tag: ${RELEASE_TAG})${NC}"
+else
+    echo -e "${GREEN}>> Release published: https://github.com/${REPO}/releases/tag/${RELEASE_TAG}${NC}"
+fi

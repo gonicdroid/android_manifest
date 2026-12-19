@@ -29,7 +29,12 @@ export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 export WITH_TIDY=false
 export ALLOW_LOCAL_TIDY_TRUE=false
 export ALLOW_MISSING_DEPENDENCIES=true
-NINJA_JOBS=$(nproc)
+NINJA_JOBS="${NINJA_JOBS:-$(nproc)}"
+if [ -n "${NINJA_ARGS:-}" ]; then
+    export NINJA_ARGS
+else
+    unset NINJA_ARGS
+fi
 
 mkdir -p "$CONTAINER_OUT_DIR"
 cd /home/builder/android
