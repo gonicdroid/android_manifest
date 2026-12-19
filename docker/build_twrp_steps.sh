@@ -57,15 +57,13 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
     if [ "$CLEAN_MODE" == "kernel" ]; then
         echo ">> Cleaning previous kernel build objects ($DEVICE)..."
         rm -rf "$OUT/obj/KERNEL_OBJ"
-    elif [ "$CLEAN_DONE" -eq 0 ]; then
-        if [ "$CLEAN_MODE" == "clean" ]; then
-            echo ">> Running mka clean..."
-            mka clean
-        elif [ "$CLEAN_MODE" == "installclean" ]; then
-            echo ">> Running mka installclean..."
-            mka installclean
-        fi
+    elif [ "$CLEAN_MODE" == "clean" ] && [ "$CLEAN_DONE" -eq 0 ]; then
+        echo ">> Running mka clean..."
+        mka clean
         CLEAN_DONE=1
+    elif [ "$CLEAN_MODE" == "installclean" ]; then
+        echo ">> Running mka installclean ($DEVICE)..."
+        mka installclean
     fi
 
     mka -j"${NINJA_JOBS}" recoveryimage

@@ -68,15 +68,13 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         mka -j"${NINJA_JOBS}" bootimage
 
     elif [ "$BUILD_TARGET" == "rom_bacon" ]; then
-        if [ "$CLEAN_DONE" -eq 0 ]; then
-            if [ "$CLEAN_MODE" == "clean" ]; then
-                echo ">> Running mka clean..."
-                mka clean
-            elif [ "$CLEAN_MODE" == "installclean" ]; then
-                echo ">> Running mka installclean..."
-                mka installclean
-            fi
+        if [ "$CLEAN_MODE" == "clean" ] && [ "$CLEAN_DONE" -eq 0 ]; then
+            echo ">> Running mka clean..."
+            mka clean
             CLEAN_DONE=1
+        elif [ "$CLEAN_MODE" == "installclean" ]; then
+            echo ">> Running mka installclean ($DEVICE)..."
+            mka installclean
         fi
         mka -j"${NINJA_JOBS}" bacon
 
@@ -88,19 +86,22 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         fi
 
     elif [ "$BUILD_TARGET" == "rom_signed" ]; then
-        if [ "$CLEAN_DONE" -eq 0 ]; then
-            if [ "$CLEAN_MODE" == "clean" ]; then
-                echo ">> Running mka clean..."
-                mka clean
-            elif [ "$CLEAN_MODE" == "installclean" ]; then
-                echo ">> Running mka installclean..."
-                mka installclean
-            fi
+        if [ "$CLEAN_MODE" == "clean" ] && [ "$CLEAN_DONE" -eq 0 ]; then
+            echo ">> Running mka clean..."
+            mka clean
             CLEAN_DONE=1
+        elif [ "$CLEAN_MODE" == "installclean" ]; then
+            echo ">> Running mka installclean ($DEVICE)..."
+            mka installclean
         fi
+        rm -rf "$OUT/obj/PACKAGING/target_files_intermediates" "$OUT/signed-target_files-${DEVICE}.zip"
         mka -j"${NINJA_JOBS}" target-files-package otatools
 
-        TARGET_FILES_ZIP=$(ls "$OUT"/obj/PACKAGING/target_files_intermediates/*-target_files-*.zip 2>/dev/null | head -n 1)
+        TARGET_FILES_ZIP=$(ls -t "$OUT"/obj/PACKAGING/target_files_intermediates/*-target_files-*.zip 2>/dev/null | head -n 1 || true)
+        if [ -z "$TARGET_FILES_ZIP" ] || [ ! -f "$TARGET_FILES_ZIP" ]; then
+            echo ">> [ERROR] Target files zip not found for $DEVICE in $OUT/obj/PACKAGING/target_files_intermediates" >&2
+            exit 1
+        fi
         SIGNED_TARGET_ZIP="$OUT/signed-target_files-${DEVICE}.zip"
         FINAL_OTA_NAME="${ZIP_PREFIX}-${DATE_STR}-UNOFFICIAL-${DEVICE}-signed.zip"
         FINAL_OTA_PATH="${CONTAINER_OUT_DIR}/${FINAL_OTA_NAME}"
@@ -131,7 +132,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         fi
 
         echo ">> Signed OTA generated: $FINAL_OTA_PATH"
-        echo ">> Removing intermediate target-files zips ($DEVICE) to free disk space..."
-        rm -f "$TARGET_FILES_ZIP" "$SIGNED_TARGET_ZIP"
+        echo ">> Removing intermediate target-files staging and zips ($DEVICE) to free disk space..."
+        rm -rf "$OUT/obj/PACKAGING/target_files_intermediates" "$SIGNED_TARGET_ZIP"
     fi
 done

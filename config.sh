@@ -35,7 +35,7 @@ HOST_CPUS="${HOST_CPUS:-$(nproc)}"
 HOST_RAM_GIB="${HOST_RAM_GIB:-$(awk '/^MemTotal:/ {print int(($2 + 1048575) / 1048576)}' /proc/meminfo 2>/dev/null || echo 0)}"
 if [ "$HOST_CPUS" -gt 4 ] && [ "$HOST_RAM_GIB" -gt 0 ] && [ "$HOST_RAM_GIB" -le 16 ]; then
     DEFAULT_NINJA_JOBS=$(( HOST_CPUS - 2 ))
-    DEFAULT_NINJA_LOAD_LIMIT="$HOST_CPUS"
+    DEFAULT_NINJA_LOAD_LIMIT=$(( (HOST_CPUS * 3 + 1) / 2 ))
 else
     DEFAULT_NINJA_JOBS="$HOST_CPUS"
     DEFAULT_NINJA_LOAD_LIMIT=0
