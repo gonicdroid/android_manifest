@@ -97,7 +97,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         rm -rf "$OUT/obj/PACKAGING/target_files_intermediates" "$OUT/signed-target_files-${DEVICE}.zip"
         mka -j"${NINJA_JOBS}" target-files-package otatools
 
-        TARGET_FILES_ZIP=$(ls -t "$OUT"/obj/PACKAGING/target_files_intermediates/*-target_files-*.zip 2>/dev/null | head -n 1 || true)
+        TARGET_FILES_ZIP=$(ls -t "$OUT"/obj/PACKAGING/target_files_intermediates/*-target_files*.zip 2>/dev/null | head -n 1 || true)
         if [ -z "$TARGET_FILES_ZIP" ] || [ ! -f "$TARGET_FILES_ZIP" ]; then
             echo ">> [ERROR] Target files zip not found for $DEVICE in $OUT/obj/PACKAGING/target_files_intermediates" >&2
             exit 1

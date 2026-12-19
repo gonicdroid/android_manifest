@@ -65,6 +65,15 @@ run_docker_build() {
         -v "${DOCKER_STEPS_SCRIPT}:/tmp/docker_build_steps.sh:ro" \
         -v /etc/localtime:/etc/localtime:ro \
     )
+    if [ "$build_target" == "rom_signed" ] && [ ! -d "${repo_dir}/.android-certs" ]; then
+        if [ -d "${HOME}/.android-certs" ]; then
+            echo -e "${CYAN}>> Montando certificados de firma desde ${HOME}/.android-certs (read-only)...${NC}"
+            docker_args+=(-v "${HOME}/.android-certs:/home/builder/android/.android-certs:ro")
+        else
+            echo -e "${RED}Error: No se encontraron certificados en ${repo_dir}/.android-certs ni en ${HOME}/.android-certs.${NC}" >&2
+            return 1
+        fi
+    fi
     if [ "$USE_CCACHE" = "1" ]; then
         docker_args+=(-v "${CCACHE_HOST_DIR}:/home/builder/.ccache")
     fi
