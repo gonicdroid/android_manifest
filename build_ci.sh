@@ -37,7 +37,7 @@ usage() {
 Usage: $(basename "$0") --branch <branch> --repo-dir <path> [options]
 
 Required:
-  --branch <name>         lineage-21.0 | lineage-20.0 | lineage-19.1 | lineage-18.1 | lineage-17.1 | qassa
+  --branch <name>         lineage-22.2 | lineage-21.0 | lineage-20.0 | lineage-19.1 | lineage-18.1 | lineage-17.1 | qassa
   --repo-dir <path>       Path to synced Android source tree
 
 Options:
@@ -84,6 +84,8 @@ if [ ! -d "$REPO_DIR" ]; then
 fi
 
 case "$BRANCH" in
+    lineage-22.2)
+        ROM_PREFIX="lineage"; ROM_TAG="LOS22.2"; ZIP_PREFIX="lineage-22.2"; SIGN_MODE="a12"; ANDROID_VER="A15" ;;
     lineage-21.0)
         ROM_PREFIX="lineage"; ROM_TAG="LOS21.0"; ZIP_PREFIX="lineage-21.0"; SIGN_MODE="a12"; ANDROID_VER="A14" ;;
     lineage-20.0)
@@ -158,7 +160,7 @@ run_docker_build() {
     )
 
     if [ -n "$CERTS_HOST_DIR" ]; then
-        docker_args+=(-v "${CERTS_HOST_DIR}:/home/builder/android/.android-certs:ro")
+        docker_args+=(-v "${CERTS_HOST_DIR}:/tmp/host-certs:ro")
     fi
 
     if [ "$USE_CCACHE" = "1" ]; then

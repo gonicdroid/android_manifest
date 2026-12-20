@@ -65,10 +65,10 @@ run_docker_build() {
         -v "${DOCKER_STEPS_SCRIPT}:/tmp/docker_build_steps.sh:ro" \
         -v /etc/localtime:/etc/localtime:ro \
     )
-    if [ "$build_target" == "rom_signed" ] && [ ! -d "${repo_dir}/.android-certs" ]; then
-        if [ -d "${HOME}/.android-certs" ]; then
+    if [ "$build_target" == "rom_signed" ] && [ ! -f "${repo_dir}/.android-certs/releasekey.x509.pem" ]; then
+        if [ -f "${HOME}/.android-certs/releasekey.x509.pem" ]; then
             echo -e "${CYAN}>> Montando certificados de firma desde ${HOME}/.android-certs (read-only)...${NC}"
-            docker_args+=(-v "${HOME}/.android-certs:/home/builder/android/.android-certs:ro")
+            docker_args+=(-v "${HOME}/.android-certs:/tmp/host-certs:ro")
         else
             echo -e "${RED}Error: No se encontraron certificados en ${repo_dir}/.android-certs ni en ${HOME}/.android-certs.${NC}" >&2
             return 1
@@ -94,18 +94,28 @@ while true; do
     echo -e "${CYAN}====================================================${NC}"
     echo -e "${CYAN}   Configuración de Trabajo #$((${#QUEUE[@]} + 1))                     ${NC}"
     echo -e "${CYAN}====================================================${NC}"
-    echo "1) LineageOS 21.0 (Android 14)"
-    echo "2) LineageOS 20.0 (Android 13)"
-    echo "3) LineageOS 19.1 (Android 12)"
-    echo "4) LineageOS 18.1 (Android 11)"
-    echo "5) LineageOS 17.1 (Android 10)"
-    echo "6) Qassa (Android 10)"
-    echo "7) Cancelar y Salir"
+    echo "1) LineageOS 22.2 (Android 15)"
+    echo "2) LineageOS 21.0 (Android 14)"
+    echo "3) LineageOS 20.0 (Android 13)"
+    echo "4) LineageOS 19.1 (Android 12)"
+    echo "5) LineageOS 18.1 (Android 11)"
+    echo "6) LineageOS 17.1 (Android 10)"
+    echo "7) Qassa (Android 10)"
+    echo "8) Cancelar y Salir"
     echo ""
-    read -p "Selecciona la base [1-7]: " rom_opc
+    read -p "Selecciona la base [1-8]: " rom_opc
 
     case $rom_opc in
         1)
+            REPO_DIR="/home/gonic/lineage_22"
+            DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
+            ROM_PREFIX="lineage"
+            ROM_TAG="LOS22.2"
+            ZIP_PREFIX="lineage-22.2"
+            SIGN_MODE="a12"
+            ANDROID_VER="A15"
+            ;;
+        2)
             REPO_DIR="/home/gonic/lineage_21"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -114,7 +124,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A14"
             ;;
-        2)
+        3)
             REPO_DIR="/home/gonic/lineage_20"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -123,7 +133,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A13"
             ;;
-        3)
+        4)
             REPO_DIR="/home/gonic/lineage_19"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -132,7 +142,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A12"
             ;;
-        4)
+        5)
             REPO_DIR="/home/gonic/lineage_18"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -141,7 +151,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A11"
             ;;
-        5)
+        6)
             REPO_DIR="/home/gonic/lineage_17"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -150,7 +160,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A10"
             ;;
-        6)
+        7)
             REPO_DIR="/home/gonic/qassa"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="qassa"
@@ -159,7 +169,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A10"
             ;;
-        7)
+        8)
             echo "Operación cancelada."
             exit 0
             ;;

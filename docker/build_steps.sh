@@ -10,7 +10,22 @@ CLEAN_MODE="$5"
 DATE_STR="${6:-$(date +%Y%m%d)}"
 DEVICES_CSV="${7:-j7xelte,j7velte,on7xelte,on7xreflte}"
 
-CERTS_DIR="/home/builder/android/.android-certs"
+SRC_CERTS_DIR="/home/builder/android/.android-certs"
+if [ -f "/tmp/host-certs/releasekey.x509.pem" ]; then
+    SRC_CERTS_DIR="/tmp/host-certs"
+fi
+CERTS_DIR="$SRC_CERTS_DIR"
+if [ "$BUILD_TARGET" == "rom_signed" ]; then
+    if [ ! -f "${SRC_CERTS_DIR}/releasekey.x509.pem" ]; then
+        echo ">> [ERROR] Signing certificates not found in ${SRC_CERTS_DIR}." >&2
+        exit 1
+    fi
+    CERTS_DIR=$(mktemp -d /tmp/signing_certs.XXXXXX)
+    chmod 700 "$CERTS_DIR"
+    trap 'rm -rf "$CERTS_DIR"' EXIT
+    cp -a "${SRC_CERTS_DIR}/." "$CERTS_DIR/"
+    chmod -R u+w "$CERTS_DIR"
+fi
 CONTAINER_OUT_DIR="/home/builder/output"
 CLEAN_DONE=0
 
