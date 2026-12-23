@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the unified 'android-builder' Docker image (LineageOS 17.1 - 21.0)
+# Build the unified 'android-builder' Docker image (LineageOS 17.1 - 23.2)
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

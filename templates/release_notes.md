@@ -24,7 +24,7 @@ Builds for Samsung Galaxy Exynos 7870 (`{{DEVICES}}`).
 - **Root (optional):** `Klaxo_BakaSU_*` + `BakaSU_*.apk`, or latest [Magisk](https://github.com/topjohnwu/Magisk/releases).
 
 1. Boot into recovery and back up **EFS & Modem** (recommended).
-2. *(First time / if not repartitioned)* Flash `Repart_arm32_aosp10_gonic.zip` (recovery will auto-reboot).
+2. *(First time / if not repartitioned)* Flash `{{REPART_ZIP}}` (recovery will auto-reboot).
 3. Format Data (`yes`), then wipe **System, Cache, Dalvik, Vendor, Data, and Internal Storage**.
 4. Flash the ROM zip for your device (`j7xelte`, `j7velte`, `on7xelte`, or `on7xreflte`).
 5. *(Optional)* Flash `Klaxo_BakaSU_<device>_{{ANDROID_VER}}_{{DATE_STR}}.zip` (and install `BakaSU_*.apk` after boot) or Magisk for root.

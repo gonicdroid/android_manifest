@@ -25,10 +25,10 @@ Usage: $(basename "$0") --dir <path> --rom-tag <tag> [options]
 
 Required options:
   --dir <path>            Directory containing .zip artifacts to upload
-  --rom-tag <tag>         ROM tag (e.g. LOS22.2, LOS21.0, LOS20.0, LOS19.1, Qassa)
+  --rom-tag <tag>         ROM tag (e.g. LOS23.2, LOS22.2, LOS21.0, LOS20.0, LOS19.1, Qassa)
 
 Optional flags:
-  --android-ver <ver>     Android version tag (e.g. A15, A14, A13, A12, A11, A10)
+  --android-ver <ver>     Android version tag (e.g. A16, A15, A14, A13, A12, A11, A10)
   --date <YYYYMMDD>       Build date string (default: today)
   --tag <git-tag>         GitHub release tag (default: <rom-tag>-<date>)
   --title <title>         GitHub release title (default: <rom-tag> (<android-ver>) - <date>)
@@ -125,11 +125,22 @@ if ! command -v gh >/dev/null 2>&1; then
     exit 1
 fi
 
+ANDROID_NUM="${ANDROID_VER#A}"
+REPART_PATTERN="Repart_*aosp10*.zip"
+if [[ "$ANDROID_NUM" =~ ^[0-9]+$ ]] && [ "$ANDROID_NUM" -ge 14 ]; then
+    REPART_PATTERN="Repart_*aosp14*.zip"
+fi
+
 shopt -s nullglob
 ZIP_FILES=("$ARTIFACTS_DIR"/*.zip)
 TEMPLATE_APKS=("${SCRIPT_DIR}/templates"/*.apk)
-TEMPLATE_ZIPS=("${SCRIPT_DIR}/templates"/*.zip)
+TEMPLATE_ZIPS=("${SCRIPT_DIR}/templates"/${REPART_PATTERN})
 shopt -u nullglob
+
+REPART_ZIP_NAME="Repart_arm32_aosp10_gonic.zip"
+if [ ${#TEMPLATE_ZIPS[@]} -gt 0 ]; then
+    REPART_ZIP_NAME=$(basename "${TEMPLATE_ZIPS[0]}")
+fi
 
 if [ ${#ZIP_FILES[@]} -eq 0 ]; then
     echo -e "${RED}Error: No .zip files found in '$ARTIFACTS_DIR'.${NC}" >&2
@@ -191,7 +202,7 @@ trap 'rm -f "$NOTES_FILE"' EXIT
 # Render template safely using Python to avoid sed delimiter/newline issues
 python3 - "$TEMPLATE_FILE" "$NOTES_FILE" \
     "$ROM_TAG" "$ANDROID_VER" "$DATE_STR" "$SELINUX_MODE" \
-    "$DEVICES_STR" "$ARTIFACTS_TABLE" "$SHA256_BLOCK" "$VOLTE_WIP" << 'PY_EOF'
+    "$DEVICES_STR" "$ARTIFACTS_TABLE" "$SHA256_BLOCK" "$VOLTE_WIP" "$REPART_ZIP_NAME" << 'PY_EOF'
 import sys
 
 tpl_path, out_path = sys.argv[1], sys.argv[2]
@@ -204,6 +215,7 @@ replacements = {
     "{{ARTIFACTS_TABLE}}": sys.argv[8],
     "{{SHA256_BLOCK}}": sys.argv[9],
     "{{VOLTE_WIP}}": sys.argv[10],
+    "{{REPART_ZIP}}": sys.argv[11],
 }
 
 with open(tpl_path, "r", encoding="utf-8") as f:
