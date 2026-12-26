@@ -9,6 +9,42 @@ BUILD_TARGET="$4"
 CLEAN_MODE="$5"
 DATE_STR="${6:-$(date +%Y%m%d)}"
 DEVICES_CSV="${7:-j7xelte,j7velte,on7xelte,on7xreflte}"
+BUILD_BAKASU="${8:-no}"
+ANDROID_VER="${9:-}"
+
+KERNEL_REL_DIR="${KERNEL_REL_DIR:-kernel/samsung/exynos7870}"
+KERNEL_CONFIGS_DIR="/home/builder/android/${KERNEL_REL_DIR}/arch/arm64/configs"
+KCONFIG_HELPER="/tmp/kconfig.sh"
+AK3_PACKER="/tmp/pack_anykernel3.sh"
+AK3_BASE="/tmp/AnyKernel3-master"
+
+WORK_CERTS_DIR=""
+ACTIVE_KSU_DEFCONFIG=""
+
+cleanup() {
+    if [ -n "$ACTIVE_KSU_DEFCONFIG" ] && type set_ksu_defconfigs >/dev/null 2>&1; then
+        echo ">> [CLEANUP] Reverting CONFIG_KSU in ${ACTIVE_KSU_DEFCONFIG}..."
+        set_ksu_defconfigs "off" "$KERNEL_CONFIGS_DIR" "$ACTIVE_KSU_DEFCONFIG" || true
+        ACTIVE_KSU_DEFCONFIG=""
+    fi
+    if [ -n "$WORK_CERTS_DIR" ] && [ -d "$WORK_CERTS_DIR" ]; then
+        rm -rf "$WORK_CERTS_DIR"
+    fi
+}
+trap cleanup EXIT
+
+if [ "$BUILD_TARGET" == "ksu_anykernel" ] || [ "$BUILD_BAKASU" == "yes" ]; then
+    if [ ! -f "$KCONFIG_HELPER" ] || [ ! -x "$AK3_PACKER" ] || [ ! -d "$AK3_BASE" ]; then
+        echo ">> [ERROR] Missing BakaSU/AnyKernel3 mounts ($KCONFIG_HELPER / $AK3_PACKER / $AK3_BASE)." >&2
+        exit 1
+    fi
+    if [ -z "$ANDROID_VER" ]; then
+        echo ">> [ERROR] ANDROID_VER is required when building BakaSU AnyKernel3." >&2
+        exit 1
+    fi
+    # shellcheck disable=SC1091
+    source "$KCONFIG_HELPER"
+fi
 
 SRC_CERTS_DIR="/home/builder/android/.android-certs"
 if [ -f "/tmp/host-certs/releasekey.x509.pem" ]; then
@@ -20,11 +56,11 @@ if [ "$BUILD_TARGET" == "rom_signed" ]; then
         echo ">> [ERROR] Signing certificates not found in ${SRC_CERTS_DIR}." >&2
         exit 1
     fi
-    CERTS_DIR=$(mktemp -d /tmp/signing_certs.XXXXXX)
-    chmod 700 "$CERTS_DIR"
-    trap 'rm -rf "$CERTS_DIR"' EXIT
-    cp -a "${SRC_CERTS_DIR}/." "$CERTS_DIR/"
-    chmod -R u+w "$CERTS_DIR"
+    WORK_CERTS_DIR=$(mktemp -d /tmp/signing_certs.XXXXXX)
+    chmod 700 "$WORK_CERTS_DIR"
+    cp -a "${SRC_CERTS_DIR}/." "$WORK_CERTS_DIR/"
+    chmod -R u+w "$WORK_CERTS_DIR"
+    CERTS_DIR="$WORK_CERTS_DIR"
 fi
 CONTAINER_OUT_DIR="/home/builder/output"
 CLEAN_DONE=0
@@ -53,6 +89,43 @@ else
     unset NINJA_ARGS
 fi
 
+build_and_pack_bakasu() {
+    local device="$1"
+    local defconf="exynos7870-${device}_defconfig"
+
+    echo ">> [BakaSU] Enabling CONFIG_KSU in ${defconf}..."
+    ACTIVE_KSU_DEFCONFIG="$defconf"
+    set_ksu_defconfigs "on" "$KERNEL_CONFIGS_DIR" "$defconf"
+
+    echo ">> [BakaSU] Cleaning previous kernel build objects ($device)..."
+    rm -rf "$OUT/obj/KERNEL_OBJ"
+
+    echo ">> [BakaSU] Building bootimage (Image + dt.img) for $device..."
+    mka -j"${NINJA_JOBS}" bootimage
+
+    if [ ! -f "$OUT/kernel" ] || [ ! -f "$OUT/dt.img" ]; then
+        echo ">> [ERROR] Missing kernel/dt.img for $device in $OUT." >&2
+        exit 1
+    fi
+
+    echo ">> [BakaSU] Packing AnyKernel3 zip for $device ($ANDROID_VER)..."
+    "$AK3_PACKER" \
+        --device "$device" \
+        --android-ver "$ANDROID_VER" \
+        --kernel "$OUT/kernel" \
+        --dt "$OUT/dt.img" \
+        --output-dir "$CONTAINER_OUT_DIR" \
+        --ak3-base "$AK3_BASE" \
+        --date "$DATE_STR"
+
+    echo ">> [BakaSU] Reverting CONFIG_KSU in ${defconf}..."
+    set_ksu_defconfigs "off" "$KERNEL_CONFIGS_DIR" "$defconf"
+    ACTIVE_KSU_DEFCONFIG=""
+
+    echo ">> [BakaSU] Cleaning BakaSU kernel residue ($device)..."
+    rm -rf "$OUT/obj/KERNEL_OBJ" "$OUT/kernel" "$OUT/boot.img" "$OUT/dt.img"
+}
+
 mkdir -p "$CONTAINER_OUT_DIR"
 cd /home/builder/android
 source build/envsetup.sh
@@ -66,7 +139,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
     fi
 
     echo "================================================="
-    echo " DEVICE: $DEVICE (Target: $BUILD_TARGET | Sign: $SIGN_MODE)"
+    echo " DEVICE: $DEVICE (Target: $BUILD_TARGET | BakaSU: $BUILD_BAKASU | Sign: $SIGN_MODE)"
     echo "================================================="
 
     if [ -f "vendor/lineage/vars/aosp_target_release" ] && [ "$ROM_PREFIX" == "lineage" ]; then
@@ -76,11 +149,7 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
     fi
 
     if [ "$BUILD_TARGET" == "ksu_anykernel" ]; then
-        echo ">> Cleaning previous kernel build objects ($DEVICE)..."
-        rm -rf "$OUT/obj/KERNEL_OBJ"
-
-        echo ">> Building bootimage (Image + dt.img)..."
-        mka -j"${NINJA_JOBS}" bootimage
+        build_and_pack_bakasu "$DEVICE"
 
     elif [ "$BUILD_TARGET" == "rom_bacon" ]; then
         if [ "$CLEAN_MODE" == "clean" ] && [ "$CLEAN_DONE" -eq 0 ]; then
@@ -98,6 +167,10 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         if [ -n "$BACON_ZIP" ] && [ -f "$BACON_ZIP" ]; then
             cp -f "$BACON_ZIP" "$CONTAINER_OUT_DIR/"
             echo ">> Copied ROM zip to $CONTAINER_OUT_DIR/$(basename "$BACON_ZIP")"
+        fi
+
+        if [ "$BUILD_BAKASU" == "yes" ]; then
+            build_and_pack_bakasu "$DEVICE"
         fi
 
     elif [ "$BUILD_TARGET" == "rom_signed" ]; then
@@ -149,5 +222,9 @@ for DEVICE in "${DEVICE_LIST[@]}"; do
         echo ">> Signed OTA generated: $FINAL_OTA_PATH"
         echo ">> Removing intermediate target-files staging and zips ($DEVICE) to free disk space..."
         rm -rf "$OUT/obj/PACKAGING/target_files_intermediates" "$SIGNED_TARGET_ZIP"
+
+        if [ "$BUILD_BAKASU" == "yes" ]; then
+            build_and_pack_bakasu "$DEVICE"
+        fi
     fi
 done

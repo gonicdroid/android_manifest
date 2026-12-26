@@ -25,10 +25,10 @@ Usage: $(basename "$0") --dir <path> --rom-tag <tag> [options]
 
 Required options:
   --dir <path>            Directory containing .zip artifacts to upload
-  --rom-tag <tag>         ROM tag (e.g. LOS23.2, LOS22.2, LOS21.0, LOS20.0, LOS19.1, Qassa)
+  --rom-tag <tag>         ROM tag (e.g. LOS24.0, LOS23.2, LOS22.2, LOS21.0, LOS20.0, LOS19.1, Qassa)
 
 Optional flags:
-  --android-ver <ver>     Android version tag (e.g. A16, A15, A14, A13, A12, A11, A10)
+  --android-ver <ver>     Android version tag (e.g. A17, A16, A15, A14, A13, A12, A11, A10)
   --date <YYYYMMDD>       Build date string (default: today)
   --tag <git-tag>         GitHub release tag (default: <rom-tag>-<date>)
   --title <title>         GitHub release title (default: <rom-tag> (<android-ver>) - <date>)

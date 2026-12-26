@@ -22,7 +22,7 @@ Usage: $(basename "$0") --device <name> --android-ver <ver> --kernel <path> --dt
 
 Required options:
   --device <name>         Target device codename (e.g. j7xelte, j7velte, on7xelte, on7xreflte)
-  --android-ver <ver>     Android version tag (e.g. A16, A15, A14, A13, A12, A11, A10)
+  --android-ver <ver>     Android version tag (e.g. A17, A16, A15, A14, A13, A12, A11, A10)
   --kernel <path>         Path to compiled kernel binary (Image / kernel)
   --dt <path>             Path to compiled device tree image (dt.img)
 
@@ -104,6 +104,7 @@ TEMP_AK3=$(mktemp -d "/tmp/ak3_build_${DEVICE}.XXXXXX")
 trap 'rm -rf "$TEMP_AK3"' EXIT
 
 cp -r "$AK3_BASE/." "$TEMP_AK3/"
+chmod -R u+w "$TEMP_AK3"
 cp "$KERNEL_BIN" "$TEMP_AK3/Image"
 cp "$DT_IMG" "$TEMP_AK3/dt.img"
 

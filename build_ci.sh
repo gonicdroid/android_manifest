@@ -37,7 +37,7 @@ usage() {
 Usage: $(basename "$0") --branch <branch> --repo-dir <path> [options]
 
 Required:
-  --branch <name>         lineage-23.2 | lineage-22.2 | lineage-21.0 | lineage-20.0 | lineage-19.1 | lineage-18.1 | lineage-17.1 | qassa
+  --branch <name>         lineage-24.0 | lineage-23.2 | lineage-22.2 | lineage-21.0 | lineage-20.0 | lineage-19.1 | lineage-18.1 | lineage-17.1 | qassa
   --repo-dir <path>       Path to synced Android source tree
 
 Options:
@@ -84,6 +84,8 @@ if [ ! -d "$REPO_DIR" ]; then
 fi
 
 case "$BRANCH" in
+    lineage-24.0)
+        ROM_PREFIX="lineage"; ROM_TAG="LOS24.0"; ZIP_PREFIX="lineage-24.0"; SIGN_MODE="a12"; ANDROID_VER="A17" ;;
     lineage-23.2)
         ROM_PREFIX="lineage"; ROM_TAG="LOS23.2"; ZIP_PREFIX="lineage-23.2"; SIGN_MODE="a12"; ANDROID_VER="A16" ;;
     lineage-22.2)
@@ -151,6 +153,7 @@ run_docker_build() {
         -e "USE_CCACHE=$USE_CCACHE"
         -e "NINJA_JOBS=$NINJA_JOBS"
         -e "NINJA_ARGS=$NINJA_ARGS"
+        -e "KERNEL_REL_DIR=$KERNEL_REL_DIR"
         -e "BUILD_HOSTNAME=$BUILD_HOSTNAME"
         -e "KBUILD_BUILD_HOST=$KBUILD_BUILD_HOST"
         -e "KBUILD_BUILD_USER=$KBUILD_BUILD_USER"
@@ -160,6 +163,14 @@ run_docker_build() {
         -v "${DOCKER_STEPS_SCRIPT}:/tmp/docker_build_steps.sh:ro"
         -v /etc/localtime:/etc/localtime:ro
     )
+
+    if [ "$target_mode" == "ksu_anykernel" ] || [ "$BUILD_BAKASU" == "yes" ]; then
+        docker_args+=(
+            -v "${TOOLS_DIR}/lib/kconfig.sh:/tmp/kconfig.sh:ro"
+            -v "${AK3_PACKER}:/tmp/pack_anykernel3.sh:ro"
+            -v "${AK3_BASE}:/tmp/AnyKernel3-master:ro"
+        )
+    fi
 
     if [ -n "$CERTS_HOST_DIR" ]; then
         docker_args+=(-v "${CERTS_HOST_DIR}:/tmp/host-certs:ro")
@@ -171,7 +182,7 @@ run_docker_build() {
 
     docker_args+=(
         "$DOCKER_IMAGE"
-        /bin/bash -c "/tmp/docker_build_steps.sh '$ROM_PREFIX' '$ZIP_PREFIX' '$SIGN_MODE' '$target_mode' '$clean_arg' '$DATE_STR' '$DEVICES_CSV'"
+        /bin/bash -c "/tmp/docker_build_steps.sh '$ROM_PREFIX' '$ZIP_PREFIX' '$SIGN_MODE' '$target_mode' '$clean_arg' '$DATE_STR' '$DEVICES_CSV' '$BUILD_BAKASU' '$ANDROID_VER'"
     )
 
     "${docker_args[@]}"
@@ -210,52 +221,20 @@ if [ -f "$KERNEL_DIR/.gitmodules" ] && [ ! -f "$KERNEL_DIR/KernelSU/kernel/Kconf
     (cd "$KERNEL_DIR" && git submodule update --init --recursive)
 fi
 
-# 3. Configure defconfigs
-if [ "$BUILD_TARGET" == "ksu_anykernel" ]; then
-    set_ksu_defconfigs "on" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-else
-    set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-fi
+# 3. Configure defconfigs cleanly (BakaSU is toggled per-device inside Docker)
+set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
 set_selinux_defconfigs "$SELINUX_OPC" "$ANDROID_VER" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
 
-# 4. Primary Docker build pass
-echo -e "${GREEN}>> Lanzando compilación principal para $ROM_TAG...${NC}"
+# 4. Single-pass Docker build (builds & packs BakaSU right after each device when enabled)
+echo -e "${GREEN}>> Lanzando compilación para $ROM_TAG...${NC}"
 if ! run_docker_build "ci_${ROM_TAG}" "$BUILD_TARGET" "$CLEAN_MODE"; then
-    [ "$BUILD_TARGET" == "ksu_anykernel" ] && set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
+    if [ "$BUILD_TARGET" == "ksu_anykernel" ] || [ "$BUILD_BAKASU" == "yes" ]; then
+        set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
+    fi
     exit 1
 fi
-[ "$BUILD_TARGET" == "ksu_anykernel" ] && set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-
-# 5. Optional second pass: standalone BakaSU kernel
-if [ "$BUILD_BAKASU" == "yes" ]; then
-    echo -e "${CYAN}>> Iniciando compilación de Kernel con BakaSU para $ROM_TAG...${NC}"
-    set_ksu_defconfigs "on" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-    if ! run_docker_build "ci_${ROM_TAG}_bakasu" "ksu_anykernel" "none"; then
-        set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-        exit 1
-    fi
-    set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-fi
-
-# 6. Package AnyKernel3 zips
 if [ "$BUILD_TARGET" == "ksu_anykernel" ] || [ "$BUILD_BAKASU" == "yes" ]; then
-    echo -e "${CYAN}>> Generando paquetes AnyKernel3 con BakaSU...${NC}"
-    for DEVICE in "${DEVICES[@]}"; do
-        [ ! -d "$REPO_DIR/device/samsung/$DEVICE" ] && continue
-        OUT_DIR="$REPO_DIR/out/target/product/$DEVICE"
-        if [ ! -f "$OUT_DIR/kernel" ] || [ ! -f "$OUT_DIR/dt.img" ]; then
-            echo -e "${RED}Error: Faltan artefactos para $DEVICE en $OUT_DIR. Saltando zip.${NC}" >&2
-            continue
-        fi
-        "$AK3_PACKER" \
-            --device "$DEVICE" \
-            --android-ver "$ANDROID_VER" \
-            --kernel "$OUT_DIR/kernel" \
-            --dt "$OUT_DIR/dt.img" \
-            --output-dir "$JOB_OUTPUT_DIR" \
-            --ak3-base "$AK3_BASE" \
-            --date "$DATE_STR"
-    done
+    set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
 fi
 
 # 7. Publish GitHub Release

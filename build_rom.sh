@@ -45,6 +45,8 @@ run_docker_build() {
     local sign_mode="$7"
     local build_target="$8"
     local clean_mode="$9"
+    local build_bakasu="${10:-no}"
+    local android_ver="${11:-}"
 
     mkdir -p "$job_out_dir"
 
@@ -56,6 +58,7 @@ run_docker_build() {
         -e "USE_CCACHE=$USE_CCACHE" \
         -e "NINJA_JOBS=$NINJA_JOBS" \
         -e "NINJA_ARGS=$NINJA_ARGS" \
+        -e "KERNEL_REL_DIR=$KERNEL_REL_DIR" \
         -e BUILD_HOSTNAME="$BUILD_HOSTNAME" \
         -e KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST" \
         -e KBUILD_BUILD_USER="$KBUILD_BUILD_USER" \
@@ -65,6 +68,13 @@ run_docker_build() {
         -v "${DOCKER_STEPS_SCRIPT}:/tmp/docker_build_steps.sh:ro" \
         -v /etc/localtime:/etc/localtime:ro \
     )
+    if [ "$build_target" == "ksu_anykernel" ] || [ "$build_bakasu" == "yes" ]; then
+        docker_args+=(
+            -v "${TOOLS_DIR}/lib/kconfig.sh:/tmp/kconfig.sh:ro" \
+            -v "${AK3_PACKER}:/tmp/pack_anykernel3.sh:ro" \
+            -v "${AK3_BASE}:/tmp/AnyKernel3-master:ro" \
+        )
+    fi
     if [ "$build_target" == "rom_signed" ] && [ ! -f "${repo_dir}/.android-certs/releasekey.x509.pem" ]; then
         if [ -f "${HOME}/.android-certs/releasekey.x509.pem" ]; then
             echo -e "${CYAN}>> Montando certificados de firma desde ${HOME}/.android-certs (read-only)...${NC}"
@@ -79,7 +89,7 @@ run_docker_build() {
     fi
     docker_args+=(
         "$docker_image" \
-        /bin/bash -c "/tmp/docker_build_steps.sh '$rom_prefix' '$zip_prefix' '$sign_mode' '$build_target' '$clean_mode' '$DATE_STR' '$DEVICES_CSV'"
+        /bin/bash -c "/tmp/docker_build_steps.sh '$rom_prefix' '$zip_prefix' '$sign_mode' '$build_target' '$clean_mode' '$DATE_STR' '$DEVICES_CSV' '$build_bakasu' '$android_ver'"
     )
     "${docker_args[@]}"
 }
@@ -94,20 +104,30 @@ while true; do
     echo -e "${CYAN}====================================================${NC}"
     echo -e "${CYAN}   Configuración de Trabajo #$((${#QUEUE[@]} + 1))                     ${NC}"
     echo -e "${CYAN}====================================================${NC}"
-    echo "1) LineageOS 23.2 (Android 16)"
-    echo "2) LineageOS 22.2 (Android 15)"
-    echo "3) LineageOS 21.0 (Android 14)"
-    echo "4) LineageOS 20.0 (Android 13)"
-    echo "5) LineageOS 19.1 (Android 12)"
-    echo "6) LineageOS 18.1 (Android 11)"
-    echo "7) LineageOS 17.1 (Android 10)"
-    echo "8) Qassa (Android 10)"
-    echo "9) Cancelar y Salir"
+    echo "1) LineageOS 24.0 (Android 17)"
+    echo "2) LineageOS 23.2 (Android 16)"
+    echo "3) LineageOS 22.2 (Android 15)"
+    echo "4) LineageOS 21.0 (Android 14)"
+    echo "5) LineageOS 20.0 (Android 13)"
+    echo "6) LineageOS 19.1 (Android 12)"
+    echo "7) LineageOS 18.1 (Android 11)"
+    echo "8) LineageOS 17.1 (Android 10)"
+    echo "9) Qassa (Android 10)"
+    echo "10) Cancelar y Salir"
     echo ""
-    read -p "Selecciona la base [1-9]: " rom_opc
+    read -p "Selecciona la base [1-10]: " rom_opc
 
     case $rom_opc in
         1)
+            REPO_DIR="/home/gonic/lineage_24"
+            DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
+            ROM_PREFIX="lineage"
+            ROM_TAG="LOS24.0"
+            ZIP_PREFIX="lineage-24.0"
+            SIGN_MODE="a12"
+            ANDROID_VER="A17"
+            ;;
+        2)
             REPO_DIR="/home/gonic/lineage_23"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -116,7 +136,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A16"
             ;;
-        2)
+        3)
             REPO_DIR="/home/gonic/lineage_22"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -125,7 +145,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A15"
             ;;
-        3)
+        4)
             REPO_DIR="/home/gonic/lineage_21"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -134,7 +154,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A14"
             ;;
-        4)
+        5)
             REPO_DIR="/home/gonic/lineage_20"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -143,7 +163,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A13"
             ;;
-        5)
+        6)
             REPO_DIR="/home/gonic/lineage_19"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -152,7 +172,7 @@ while true; do
             SIGN_MODE="a12"
             ANDROID_VER="A12"
             ;;
-        6)
+        7)
             REPO_DIR="/home/gonic/lineage_18"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -161,7 +181,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A11"
             ;;
-        7)
+        8)
             REPO_DIR="/home/gonic/lineage_17"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="lineage"
@@ -170,7 +190,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A10"
             ;;
-        8)
+        9)
             REPO_DIR="/home/gonic/qassa"
             DOCKER_IMAGE="$DOCKER_IMAGE_DEFAULT"
             ROM_PREFIX="qassa"
@@ -179,7 +199,7 @@ while true; do
             SIGN_MODE="legacy"
             ANDROID_VER="A10"
             ;;
-        9)
+        10)
             echo "Operación cancelada."
             exit 0
             ;;
@@ -383,73 +403,25 @@ for job in "${QUEUE[@]}"; do
         exit 1
     fi
 
-    # 4. Configure defconfigs (clean for official ROM, enabled for standalone BakaSU)
-    if [ "$BUILD_TARGET" == "ksu_anykernel" ]; then
-        echo -e "${CYAN}>> Activando BakaSU (CONFIG_KSU) y OverlayFS en defconfigs...${NC}"
-        set_ksu_defconfigs "on" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-    else
-        echo -e "${CYAN}>> Asegurando defconfigs limpios (sin CONFIG_KSU) para la ROM...${NC}"
-        set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-    fi
-
+    # 4. Configure defconfigs cleanly (BakaSU is toggled per-device inside Docker)
+    echo -e "${CYAN}>> Asegurando defconfigs limpios (sin CONFIG_KSU) antes de iniciar...${NC}"
+    set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
     set_selinux_defconfigs "$selinux_opc" "$ANDROID_VER" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
 
-    # 5. Primary Docker build pass
+    # 5. Single-pass Docker build (builds & packs BakaSU right after each device when enabled)
     echo -e "${GREEN}>> Lanzando compilación en contenedor para $ROM_TAG...${NC}"
     if ! run_docker_build "builder_${ROM_TAG}" "$REPO_DIR" "$DOCKER_IMAGE" "$JOB_OUTPUT_DIR" \
-        "$ROM_PREFIX" "$ZIP_PREFIX" "$SIGN_MODE" "$BUILD_TARGET" "$CLEAN_MODE"; then
-        if [ "$BUILD_TARGET" == "ksu_anykernel" ]; then
+        "$ROM_PREFIX" "$ZIP_PREFIX" "$SIGN_MODE" "$BUILD_TARGET" "$CLEAN_MODE" "$BUILD_BAKASU" "$ANDROID_VER"; then
+        if [ "$BUILD_TARGET" == "ksu_anykernel" ] || [ "$BUILD_BAKASU" == "yes" ]; then
             echo -e "${YELLOW}>> Revirtiendo CONFIG_KSU en defconfigs tras fallo...${NC}"
             set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
         fi
         exit 1
     fi
 
-    if [ "$BUILD_TARGET" == "ksu_anykernel" ]; then
-        echo -e "${CYAN}>> Revirtiendo CONFIG_KSU en defconfigs...${NC}"
-        set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-    fi
-
-    # 6. Optional second pass: standalone BakaSU kernel after ROM build
-    if [ "$BUILD_BAKASU" == "yes" ]; then
-        echo ""
-        echo -e "${CYAN}>> Iniciando compilación de Kernel con BakaSU para $ROM_TAG...${NC}"
-        set_ksu_defconfigs "on" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-
-        if ! run_docker_build "builder_${ROM_TAG}_bakasu" "$REPO_DIR" "$DOCKER_IMAGE" "$JOB_OUTPUT_DIR" \
-            "$ROM_PREFIX" "$ZIP_PREFIX" "$SIGN_MODE" "ksu_anykernel" "$CLEAN_MODE"; then
-            echo -e "${YELLOW}>> Revirtiendo CONFIG_KSU en defconfigs tras fallo...${NC}"
-            set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-            exit 1
-        fi
-
-        echo -e "${CYAN}>> Revirtiendo CONFIG_KSU en defconfigs para mantener el repo limpio...${NC}"
-        set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
-    fi
-
-    # 7. Package AnyKernel3 zips for BakaSU
+    # Host-side safety net to ensure defconfigs stay clean
     if [ "$BUILD_TARGET" == "ksu_anykernel" ] || [ "$BUILD_BAKASU" == "yes" ]; then
-        echo -e "${CYAN}>> Generando paquetes AnyKernel3 con BakaSU para $ROM_TAG ($ANDROID_VER)...${NC}"
-        for DEVICE in "${DEVICES[@]}"; do
-            [ ! -d "$REPO_DIR/device/samsung/$DEVICE" ] && continue
-            OUT_DIR="$REPO_DIR/out/target/product/$DEVICE"
-            KERNEL_BIN="$OUT_DIR/kernel"
-            DT_IMG="$OUT_DIR/dt.img"
-
-            if [ ! -f "$KERNEL_BIN" ] || [ ! -f "$DT_IMG" ]; then
-                echo -e "${RED}Error: Faltan artefactos para $DEVICE en $OUT_DIR. Saltando zip.${NC}"
-                continue
-            fi
-
-            "$AK3_PACKER" \
-                --device "$DEVICE" \
-                --android-ver "$ANDROID_VER" \
-                --kernel "$KERNEL_BIN" \
-                --dt "$DT_IMG" \
-                --output-dir "$JOB_OUTPUT_DIR" \
-                --ak3-base "$AK3_BASE" \
-                --date "$DATE_STR"
-        done
+        set_ksu_defconfigs "off" "$CONFIGS_DIR" "${TARGET_DEFCONFIGS[@]}"
     fi
 
     # 8. Optional GitHub Release publishing

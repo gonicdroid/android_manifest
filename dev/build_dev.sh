@@ -55,76 +55,84 @@ DEV_STEPS_SCRIPT="${DEV_DIR}/dev_build_steps.sh"
 echo -e "${CYAN}====================================================${NC}"
 echo -e "${CYAN}   DEV BUILD: ${DEVICE} (userdebug + ADB inseguro)    ${NC}"
 echo -e "${CYAN}====================================================${NC}"
-echo "1) LineageOS 23.2 (Android 16)"
-echo "2) LineageOS 22.2 (Android 15)"
-echo "3) LineageOS 21.0 (Android 14)"
-echo "4) LineageOS 20.0 (Android 13)"
-echo "5) LineageOS 19.1 (Android 12)"
-echo "6) LineageOS 18.1 (Android 11)"
-echo "7) LineageOS 17.1 (Android 10)"
-echo "8) Qassa (Android 10)"
-echo "9) Salir"
+echo "1) LineageOS 24.0 (Android 17)"
+echo "2) LineageOS 23.2 (Android 16)"
+echo "3) LineageOS 22.2 (Android 15)"
+echo "4) LineageOS 21.0 (Android 14)"
+echo "5) LineageOS 20.0 (Android 13)"
+echo "6) LineageOS 19.1 (Android 12)"
+echo "7) LineageOS 18.1 (Android 11)"
+echo "8) LineageOS 17.1 (Android 10)"
+echo "9) Qassa (Android 10)"
+echo "10) Salir"
 echo ""
-read -p "Selecciona la base [1-9]: " rom_opc
+read -p "Selecciona la base [1-10]: " rom_opc
 
 case $rom_opc in
     1)
+        REPO_DIR="/home/gonic/lineage_24"
+        ROM_PREFIX="lineage"
+        ROM_TAG="LOS24.0"
+        ZIP_PREFIX="lineage-24.0"
+        ANDROID_VER="A17"
+        ;;
+    2)
         REPO_DIR="/home/gonic/lineage_23"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS23.2"
         ZIP_PREFIX="lineage-23.2"
         ANDROID_VER="A16"
         ;;
-    2)
+    3)
         REPO_DIR="/home/gonic/lineage_22"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS22.2"
         ZIP_PREFIX="lineage-22.2"
         ANDROID_VER="A15"
         ;;
-    3)
+    4)
         REPO_DIR="/home/gonic/lineage_21"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS21.0"
         ZIP_PREFIX="lineage-21.0"
         ANDROID_VER="A14"
         ;;
-    4)
+    5)
         REPO_DIR="/home/gonic/lineage_20"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS20.0"
         ZIP_PREFIX="lineage-20.0"
         ANDROID_VER="A13"
         ;;
-    5)
+    6)
         REPO_DIR="/home/gonic/lineage_19"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS19.1"
         ZIP_PREFIX="lineage-19.1"
         ANDROID_VER="A12"
         ;;
-    6)
+    7)
         REPO_DIR="/home/gonic/lineage_18"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS18.1"
         ZIP_PREFIX="lineage-18.1"
         ANDROID_VER="A11"
         ;;
-    7)
+    8)
         REPO_DIR="/home/gonic/lineage_17"
         ROM_PREFIX="lineage"
         ROM_TAG="LOS17.1"
         ZIP_PREFIX="lineage-17.1"
         ANDROID_VER="A10"
         ;;
-    8)
+    9)
         REPO_DIR="/home/gonic/qassa"
         ROM_PREFIX="qassa"
         ROM_TAG="Qassa"
         ZIP_PREFIX="qassa"
         ANDROID_VER="A10"
         ;;
-    9)
+    10)
         echo "Operación cancelada."
         exit 0
         ;;
