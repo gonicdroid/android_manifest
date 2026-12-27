@@ -7,6 +7,7 @@ Builds for Samsung Galaxy Exynos 7870 (`{{DEVICES}}`).
 - **Android Version:** `{{ANDROID_VER}}`
 - **Kernel SELinux:** `{{SELINUX_MODE}}`
 - **Root / KernelSU:** Official ROM zips are clean (no root pre-installed). Flash the matching `Klaxo_BakaSU_*` AnyKernel3 zip separately if you want BakaSU. Or just use latest Magisk.
+- **Recovery (REQUIRED):** [TWRP 3.7.1_12 - 26122026](https://github.com/Exynos7870-Revived-Beta/Releases/releases/tag/twrp-3.7.1-12.0-20261226)
 
 ## Downloads
 
