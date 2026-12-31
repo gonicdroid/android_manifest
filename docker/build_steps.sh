@@ -83,6 +83,11 @@ export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}"
 export WITH_TIDY=false
 export ALLOW_LOCAL_TIDY_TRUE=false
 NINJA_JOBS="${NINJA_JOBS:-$(nproc)}"
+if [ -n "${NINJA_ARGS:-}" ] && [ -d /home/builder/android/build/soong/siso_config ]; then
+    # Siso (Android 17+) does not support Ninja's -l load-average flag
+    NINJA_ARGS="$(printf '%s\n' "$NINJA_ARGS" | sed -E 's/(^|[[:space:]])-l[[:space:]]*[0-9]+(\.[0-9]+)?//g; s/^[[:space:]]+//; s/[[:space:]]+$//')"
+    echo ">> [Siso] Removed unsupported -l flag from NINJA_ARGS (using -j${NINJA_JOBS}${NINJA_ARGS:+ ${NINJA_ARGS}})"
+fi
 if [ -n "${NINJA_ARGS:-}" ]; then
     export NINJA_ARGS
 else
