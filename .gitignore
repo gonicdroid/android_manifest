@@ -2,3 +2,5 @@
 .env
 .android_certs/
 output/
+templates/changelog.md
+templates/MindTheGapps*.zip

@@ -62,12 +62,12 @@ TARGET_DEFCONFIGS=(
 
 # Directories wiped before repo sync to prevent rebase conflicts
 SAMSUNG_SYNC_CLEAN_DIRS=(
-    "device/samsung"
-    "hardware/samsung"
-    "hardware/samsung-slsi"
-    "hardware/samsung_slsi-linaro"
-    "vendor/samsung"
-    "kernel/samsung"
+#    "device/samsung"
+#    "hardware/samsung"
+#    "hardware/samsung-slsi"
+#    "hardware/samsung_slsi-linaro"
+#    "vendor/samsung"
+#    "kernel/samsung"
 )
 
 # GitHub Releases target (used in Stage 3)

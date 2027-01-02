@@ -7,8 +7,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/config.sh"
 
 TEMPLATE_FILE="${SCRIPT_DIR}/templates/release_notes.md"
+CHANGELOG_FILE="${SCRIPT_DIR}/templates/changelog.md"
+SECURITY_PATCH_HELPER="${SCRIPT_DIR}/lib/security_patch.py"
 REPO="${GH_RELEASE_REPO:-gonicdroid/android_manifest}"
 ARTIFACTS_DIR=""
+REPO_DIR=""
 ROM_TAG=""
 ANDROID_VER="Unknown"
 DATE_STR=$(date +%Y%m%d)
@@ -33,6 +36,8 @@ Optional flags:
   --tag <git-tag>         GitHub release tag (default: <rom-tag>-<date>)
   --title <title>         GitHub release title (default: <rom-tag> (<android-ver>) - <date>)
   --selinux <mode>        SELinux mode label (default: Default)
+  --repo-dir <path>       Optional Android source tree for local security patch detection
+  --changelog <path>      Optional manual changelog file (default: templates/changelog.md)
   --repo <owner/repo>     Target GitHub repository (default: ${REPO})
   --draft                 Create release as draft (default)
   --publish               Publish release immediately (disable draft mode)
@@ -70,6 +75,14 @@ while [[ $# -gt 0 ]]; do
             ;;
         --selinux)
             SELINUX_MODE="$2"
+            shift 2
+            ;;
+        --repo-dir)
+            REPO_DIR="$2"
+            shift 2
+            ;;
+        --changelog)
+            CHANGELOG_FILE="$2"
             shift 2
             ;;
         --repo)
@@ -170,6 +183,23 @@ RELEASE_TITLE="${RELEASE_TITLE:-${ROM_TAG} (${ANDROID_VER}) - ${DATE_STR}}"
 DEVICES_STR=$(IFS=', '; echo "${DEVICES[*]}")
 VOLTE_WIP=" - VoLTE (WIP)"
 
+# Select GApps recommendation based on ROM / Android version
+if [[ "$ROM_TAG" == LOS24* ]] || { [[ "$ANDROID_NUM" =~ ^[0-9]+$ ]] && [ "$ANDROID_NUM" -ge 17 ]; }; then
+    GAPPS_NOTE='[MindTheGapps - Minimal](https://github.com/gonicdroid/MindTheGapps_minimal/releases) (Download latest `MindTheGapps-17.0.0-arm-*.zip`).'
+else
+    GAPPS_NOTE='[BiTGApps](https://bitgapps.io/) (Core > ARM > matching Android version).'
+fi
+
+# Detect security patch / ASB status (best-effort, non-fatal)
+SECURITY_PATCH_LINE=""
+if [ -f "$SECURITY_PATCH_HELPER" ]; then
+    DETECT_ARGS=("--rom-tag" "$ROM_TAG")
+    if [ -n "$REPO_DIR" ]; then
+        DETECT_ARGS+=("--repo-dir" "$REPO_DIR")
+    fi
+    SECURITY_PATCH_LINE=$(python3 "$SECURITY_PATCH_HELPER" detect "${DETECT_ARGS[@]}" || true)
+fi
+
 # Build Markdown table and SHA-256 checksums
 ARTIFACTS_TABLE="| File | Type | Size |"$'\n'"| :--- | :--- | :--- |"
 SHA256_BLOCK=""
@@ -202,12 +232,58 @@ trap 'rm -f "$NOTES_FILE"' EXIT
 # Render template safely using Python to avoid sed delimiter/newline issues
 python3 - "$TEMPLATE_FILE" "$NOTES_FILE" \
     "$ROM_TAG" "$ANDROID_VER" "$DATE_STR" "$SELINUX_MODE" \
-    "$DEVICES_STR" "$ARTIFACTS_TABLE" "$SHA256_BLOCK" "$VOLTE_WIP" "$REPART_ZIP_NAME" << 'PY_EOF'
+    "$DEVICES_STR" "$ARTIFACTS_TABLE" "$SHA256_BLOCK" "$VOLTE_WIP" "$REPART_ZIP_NAME" \
+    "$CHANGELOG_FILE" "$SECURITY_PATCH_LINE" "$GAPPS_NOTE" << 'PY_EOF'
+import os
+import re
 import sys
 
 tpl_path, out_path = sys.argv[1], sys.argv[2]
+rom_tag = sys.argv[3]
+changelog_path = sys.argv[12]
+security_patch_line = sys.argv[13].strip()
+gapps_note = sys.argv[14]
+
+SECTION_RE = re.compile(r"^\[([^\]]+)\]\s*$")
+
+
+def load_manual_changelog(path: str, target_tag: str) -> list[str]:
+    if not path or not os.path.isfile(path):
+        return []
+    entries: list[str] = []
+    current_section: str | None = None
+    target_lower = target_tag.strip().lower()
+    with open(path, "r", encoding="utf-8", errors="replace") as cf:
+        for raw_line in cf:
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            m_sec = SECTION_RE.match(line)
+            if m_sec:
+                current_section = m_sec.group(1).strip().lower()
+                continue
+            if current_section is None or current_section == "all" or current_section == target_lower:
+                if not line.startswith("- ") and not line.startswith("* "):
+                    line = f"- {line}"
+                entries.append(line)
+    return entries
+
+
+manual_lines = load_manual_changelog(changelog_path, rom_tag)
+changelog_lines: list[str] = []
+if security_patch_line:
+    changelog_lines.append(security_patch_line)
+if manual_lines:
+    changelog_lines.extend(manual_lines)
+else:
+    if rom_tag.upper().startswith("LOS"):
+        changelog_lines.append("- Synced with latest LineageOS sources.")
+    else:
+        changelog_lines.append("- Synced with latest sources.")
+changelog_block = "\n".join(changelog_lines)
+
 replacements = {
-    "{{ROM_TAG}}": sys.argv[3],
+    "{{ROM_TAG}}": rom_tag,
     "{{ANDROID_VER}}": sys.argv[4],
     "{{DATE_STR}}": sys.argv[5],
     "{{SELINUX_MODE}}": sys.argv[6],
@@ -216,6 +292,8 @@ replacements = {
     "{{SHA256_BLOCK}}": sys.argv[9],
     "{{VOLTE_WIP}}": sys.argv[10],
     "{{REPART_ZIP}}": sys.argv[11],
+    "{{CHANGELOG_BLOCK}}": changelog_block,
+    "{{GAPPS_NOTE}}": gapps_note,
 }
 
 with open(tpl_path, "r", encoding="utf-8") as f:

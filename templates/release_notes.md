@@ -7,7 +7,10 @@ Builds for Samsung Galaxy Exynos 7870 (`{{DEVICES}}`).
 - **Android Version:** `{{ANDROID_VER}}`
 - **Kernel SELinux:** `{{SELINUX_MODE}}`
 - **Root / KernelSU:** Official ROM zips are clean (no root pre-installed). Flash the matching `Klaxo_BakaSU_*` AnyKernel3 zip separately if you want BakaSU. Or just use latest Magisk.
-- **Recovery (REQUIRED):** [TWRP 3.7.1_12 - 26122026](https://github.com/Exynos7870-Revived-Beta/Releases/releases/tag/twrp-3.7.1-12.0-20261226)
+- **Recovery (REQUIRED):** [TWRP 3.7.1_12 - 20261231](https://github.com/Exynos7870-Revived-Beta/Releases/releases/tag/twrp-3.7.1-12.0-20261231)
+
+## Changelog
+{{CHANGELOG_BLOCK}}
 
 ## Downloads
 
@@ -21,7 +24,7 @@ Builds for Samsung Galaxy Exynos 7870 (`{{DEVICES}}`).
 
 ## Flashing Notes
 - **Pre-requisites:** Latest stock firmware recommended.
-- **GApps (optional):** [BiTGApps](https://bitgapps.io/) (Core > ARM > matching Android version).
+- **GApps (optional):** {{GAPPS_NOTE}}
 - **Root (optional):** `Klaxo_BakaSU_*` + `BakaSU_*.apk`, or latest [Magisk](https://github.com/topjohnwu/Magisk/releases).
 
 1. Boot into recovery and back up **EFS & Modem** (recommended).

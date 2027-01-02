@@ -435,6 +435,7 @@ for job in "${QUEUE[@]}"; do
         echo -e "${CYAN}>> Publicando release ${ROM_TAG}-${DATE_STR} en ${GH_RELEASE_REPO} (draft)...${NC}"
         "$RELEASE_PUBLISHER" \
             --dir "$JOB_OUTPUT_DIR" \
+            --repo-dir "$REPO_DIR" \
             --rom-tag "$ROM_TAG" \
             --android-ver "$ANDROID_VER" \
             --date "$DATE_STR" \
